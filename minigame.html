@@ -227,7 +227,9 @@
       display: flex; align-items: center; gap: 6px;
     }
 
-    .stage-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    /* 스테이지 리스트 & 인라인 아코디언 설명 카드 */
+    .stage-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .stage-item-wrap { display: flex; flex-direction: column; }
     .stage-btn {
       display: flex; align-items: center; justify-content: space-between;
       background: var(--card-bg);
@@ -240,6 +242,11 @@
       background: linear-gradient(135deg, rgba(0, 243, 255, 0.12) 0%, rgba(176, 38, 255, 0.12) 100%);
       box-shadow: 0 0 14px rgba(0, 243, 255, 0.22);
     }
+    .stage-btn.expanded {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+    }
     .stage-btn.selected::before {
       content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
       background: var(--neon-cyan);
@@ -248,14 +255,31 @@
     .stage-info { display: flex; flex-direction: column; flex: 1; text-align: left; }
     .stage-title { font-size: 0.9rem; font-weight: 900; color: #fff; margin-bottom: 2px; }
     .stage-sub { font-size: 0.7rem; color: var(--text-muted); }
-    .stage-best { font-size: 0.78rem; font-weight: 900; color: var(--neon-green); margin-left: 8px; }
+    .stage-best { font-size: 0.76rem; font-weight: 900; color: var(--neon-green); margin-left: 8px; text-align: right; }
+    .stage-toggle-chevron {
+      margin-left: 9px;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      transition: transform 0.22s ease, color 0.22s ease;
+      flex-shrink: 0;
+    }
+    .stage-btn.selected .stage-toggle-chevron { color: var(--neon-cyan); }
+    .stage-btn.expanded .stage-toggle-chevron { transform: rotate(180deg); }
 
-    .mission-brief-box {
-      background: rgba(0, 243, 255, 0.06);
-      border: 1.5px solid rgba(0, 243, 255, 0.35);
-      border-radius: 14px; padding: 12px 13px; margin-bottom: 14px;
+    @keyframes accordionReveal {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .stage-accordion-drawer {
+      background: rgba(9, 13, 24, 0.94);
+      border: 1.5px solid var(--neon-cyan);
+      border-top: none;
+      border-bottom-left-radius: 14px;
+      border-bottom-right-radius: 14px;
+      padding: 12px 13px;
       display: flex; align-items: flex-start; gap: 11px;
-      transition: border-color 0.2s ease;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      animation: accordionReveal 0.2s ease-out;
     }
     .brief-content { flex: 1; min-width: 0; }
     .brief-guardian {
@@ -519,28 +543,15 @@
       </div>
     </div>
 
-    <!-- 스테이지 선택 -->
+    <!-- 스테이지 선택 (클릭 시 바로 아래 아코디언 설명 토글) -->
     <div class="section-label">
-      <i class="fas fa-crosshairs"></i> <span data-ko="START SECTOR (시작 관문 선택 · 1→5단계 연속 서바이벌)" data-en="START SECTOR (SEQUENTIAL SURVIVAL 1→5)">START SECTOR (시작 관문 선택 · 1→5단계 연속 서바이벌)</span>
+      <i class="fas fa-crosshairs"></i> <span data-ko="START SECTOR " data-en="START SECTOR ">START SECTOR </span>
     </div>
     <div class="stage-list" id="stage-list"></div>
 
-    <!-- 선택한 관문의 임원 아바타 & 상세 스토리 브리핑 -->
-    <div id="mission-brief-box" class="mission-brief-box">
-      <div id="brief-avatar-slot"></div>
-      <div class="brief-content">
-        <div class="brief-guardian">
-          <span id="brief-guardian-name">🔮 미영 / Miyoung (Fortune Master)</span>
-          <span id="brief-stage-tag" style="color:var(--neon-cyan); font-family:monospace; font-size:0.68rem;">STAGE 01 · ∞</span>
-        </div>
-        <p class="brief-story" id="brief-story-text"></p>
-        <p class="brief-mission" id="brief-mission-text"></p>
-      </div>
-    </div>
-
     <!-- 작전 개시 버튼 -->
     <button class="start-btn" onclick="handleMissionLaunch()">
-      <i class="fas fa-bolt"></i> <span data-ko="START SURVIVAL CAMPAIGN · 1→5단계 출격" data-en="START SURVIVAL CAMPAIGN (STAGE 1→5)">START SURVIVAL CAMPAIGN · 1→5단계 출격</span>
+      <i class="fas fa-bolt"></i> <span data-ko="START SURVIVAL CAMPAIGN" data-en="START SURVIVAL CAMPAIGN">START SURVIVAL CAMPAIGN · 1→5단계 출격</span>
     </button>
   </div>
 
@@ -681,7 +692,7 @@
   });
 </script>
 
-<!-- 5대 서바이벌 스토리 브리핑 & 개인 완주율 게이지 컨트롤러 -->
+<!-- 5대 서바이벌 스토리 브리핑 & 아코디언 토글 컨트롤러 -->
 <script>
   const STAGE_BRIEFINGS = {
     1: {
@@ -762,7 +773,7 @@
       },
       story: {
         ko: "모두가 Jim의 소맥에 취한 사이, Cyber Guardian Jean-Marc의 빈자리를 지키던 절친 Gilles의 방화벽 위로 해커들의 바이러스 폭우가 쏟아진다!",
-        en: "While everyone is tipsy from Jim's Somaek, hackers rain viruses down on the firewall guarded by Gilles (covering for Cyber Guardian Jean-Marc)!"
+        en: "While everyone is tipsy from Jim's Somaek, hackers rain viruses down on the firewall guarded by Gilles (covering for his bestie, Cyber Guardian Jean-Mar)!"
       },
       mission: {
         ko: "👉 서바이벌 미션: 마우스를 움직이거나 좌우로 드래그해 쏟아지는 바이러스와 번개를 끝까지 피해 서울을 사수하라!",
@@ -840,6 +851,7 @@
 
   let consoleLang = localStorage.getItem('khunters_lang') || ((navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en');
   let selectedStageNum = 1;
+  let expandedStageNum = 1; // 현재 아코디언이 펼쳐진 스테이지 번호 (null이면 모두 접힘)
   let currentQuizObj = null;
 
   function getClearedStages() {
@@ -914,7 +926,6 @@
       }
     });
 
-    // 랭킹 화면 요약 배너도 동기화
     const rankNick = document.getElementById('rank-screen-nick');
     const rankSeal = document.getElementById('rank-screen-seal');
     const savedNick = (document.getElementById('nickname')?.value || localStorage.getItem('vip2026_nickname') || 'K-HUNTER').trim();
@@ -936,7 +947,6 @@
     document.querySelectorAll('[data-ko]').forEach(el => {
       el.textContent = el.getAttribute(`data-${consoleLang}`);
     });
-    updateBriefingBox(selectedStageNum);
     updatePersonalProgress();
     if (window.GameEngine) {
       if (typeof GameEngine.renderStageList === 'function') GameEngine.renderStageList();
@@ -952,26 +962,78 @@
     applyConsoleLang();
   }
 
+  // 외부 호출(GameEngine.showIntro 등)과 선택 상태 동기화
   function updateBriefingBox(stageNum) {
     selectedStageNum = stageNum;
-    const data = STAGE_BRIEFINGS[stageNum] || STAGE_BRIEFINGS[1];
+    expandedStageNum = stageNum;
+  }
 
-    const box = document.getElementById('mission-brief-box');
-    const avatarSlot = document.getElementById('brief-avatar-slot');
-    const guardianNameEl = document.getElementById('brief-guardian-name');
+  // 각 스테이지 버튼 바로 아래에 아코디언 설명을 접었다 폈다 할 수 있도록 렌더링 확장
+  function attachStageAccordionHook() {
+    const engine = window.GameEngine;
+    if (!engine || engine._stageAccordionHooked) return;
+    engine._stageAccordionHooked = true;
 
-    if (box) box.style.borderColor = `${data.accentColor}66`;
-    if (avatarSlot && typeof window.renderExecAvatar === 'function') {
-      avatarSlot.innerHTML = window.renderExecAvatar(data.avatarKey, 56);
-    }
-    if (guardianNameEl) {
-      guardianNameEl.textContent = data.guardian;
-      guardianNameEl.style.color = data.accentColor;
-    }
+    const origRenderStageList = engine.renderStageList.bind(engine);
+    engine.renderStageList = function() {
+      origRenderStageList();
 
-    document.getElementById('brief-stage-tag').textContent = `STAGE 0${stageNum} · ∞`;
-    document.getElementById('brief-story-text').textContent = data.story[consoleLang];
-    document.getElementById('brief-mission-text').textContent = data.mission[consoleLang];
+      const listEl = document.getElementById('stage-list');
+      if (!listEl) return;
+
+      const btns = Array.from(listEl.querySelectorAll('.stage-btn'));
+      btns.forEach((btn, idx) => {
+        const stageNum = idx + 1;
+        const data = STAGE_BRIEFINGS[stageNum];
+        if (!data) return;
+
+        const isSelected = btn.classList.contains('selected');
+        const isExpanded = (expandedStageNum === stageNum);
+        const origOnClick = btn.onclick;
+
+        // 접기/펼치기 화살표 아이콘 추가
+        const chevron = document.createElement('i');
+        chevron.className = 'fas fa-chevron-down stage-toggle-chevron';
+        btn.appendChild(chevron);
+
+        if (isExpanded) {
+          btn.classList.add('expanded');
+          btn.style.borderColor = data.accentColor;
+
+          const avatarHtml = (typeof window.renderExecAvatar === 'function')
+            ? window.renderExecAvatar(data.avatarKey, 54)
+            : '';
+
+          const drawer = document.createElement('div');
+          drawer.className = 'stage-accordion-drawer';
+          drawer.style.borderColor = data.accentColor;
+          drawer.innerHTML = `
+            ${avatarHtml ? `<div style="flex-shrink:0;">${avatarHtml}</div>` : ''}
+            <div class="brief-content">
+              <div class="brief-guardian">
+                <span style="color:${data.accentColor};">${data.guardian}</span>
+                <span style="color:var(--neon-cyan); font-family:monospace; font-size:0.66rem;">STAGE 0${stageNum} · ∞</span>
+              </div>
+              <p class="brief-story">${data.story[consoleLang]}</p>
+              <p class="brief-mission">${data.mission[consoleLang]}</p>
+            </div>
+          `;
+          btn.insertAdjacentElement('afterend', drawer);
+        }
+
+        // 스테이지 클릭 시: 다른 스테이지면 선택+펼치기, 같은 스테이지면 접기/펼치기 토글
+        btn.onclick = () => {
+          selectedStageNum = stageNum;
+          if (isSelected) {
+            expandedStageNum = isExpanded ? null : stageNum;
+            engine.renderStageList();
+          } else {
+            expandedStageNum = stageNum;
+            if (typeof origOnClick === 'function') origOnClick();
+          }
+        };
+      });
+    };
   }
 
   function attachStage5QuizHook() {
@@ -1004,6 +1066,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     renderAgentCardAvatar();
+    attachStageAccordionHook();
     attachStage5QuizHook();
 
     const nickInput = document.getElementById('nickname');
@@ -1014,28 +1077,18 @@
       });
     }
 
-    const stageListEl = document.getElementById('stage-list');
-    if (stageListEl) {
-      stageListEl.addEventListener('click', () => {
-        setTimeout(() => {
-          const engine = window.GameEngine || (typeof GameEngine !== 'undefined' ? GameEngine : null);
-          if (engine && engine.currentStageNum) {
-            updateBriefingBox(engine.currentStageNum);
-          }
-        }, 0);
-      });
-    }
-
     applyConsoleLang();
   });
 
   window.addEventListener('load', () => {
     renderAgentCardAvatar();
+    attachStageAccordionHook();
     attachStage5QuizHook();
     updatePersonalProgress();
   });
 
   function handleMissionLaunch() {
+    attachStageAccordionHook();
     attachStage5QuizHook();
     const engine = window.GameEngine || (typeof GameEngine !== 'undefined' ? GameEngine : null);
     const activeStage = (engine && engine.currentStageNum) || selectedStageNum;

@@ -3,6 +3,7 @@ const GameEngine = (() => {
 
   const stages = {};
   let currentStageNum = 1;
+  let expandedStageNum = 1; // 현재 설명이 펼쳐진 스테이지 번호 (null이면 모두 접힘)
   let currentRankTab = 'total';
   let totalScore = 0;      // 현재 스테이지 점수
   let campaignScore = 0;   // 1→5 연속 진행 누적 점수
@@ -140,14 +141,12 @@ const GameEngine = (() => {
     totalScore = 0;
     campaignScore = 0;
     window._phase5Verified = false;
+    expandedStageNum = currentStageNum;
 
     const savedNick = localStorage.getItem('vip2026_nickname');
     if (savedNick) document.getElementById('nickname').value = savedNick;
 
     renderStageList();
-    if (typeof window.updateBriefingBox === 'function') {
-      window.updateBriefingBox(currentStageNum);
-    }
     if (typeof window.updatePersonalProgress === 'function') {
       window.updatePersonalProgress();
     }
@@ -176,16 +175,28 @@ const GameEngine = (() => {
     loadRankings(type);
   };
 
+  // 스테이지 목록 + 바로 아래 인라인 아코디언 설명(접기/펼치기) 렌더링
   const renderStageList = () => {
+    if (!stageList) return;
     stageList.innerHTML = '';
     const english = isEn();
+    const lang = english ? 'en' : 'ko';
+    const briefings = (typeof STAGE_BRIEFINGS !== 'undefined' ? STAGE_BRIEFINGS : window.STAGE_BRIEFINGS) || {};
+
     [1, 2, 3, 4, 5].forEach(num => {
       if (!stages[num]) return;
       const ui = stageUI[num];
+      const brief = briefings[num];
       const bestScore = localStorage.getItem(`vip2026_best_${num}`) || 0;
+      const isSelected = currentStageNum === num;
+      const isExpanded = (expandedStageNum === num) && Boolean(brief);
       
       const btn = document.createElement('div');
-      btn.className = `stage-btn ${currentStageNum === num ? 'selected' : ''}`;
+      btn.className = `stage-btn ${isSelected ? 'selected' : ''} ${isExpanded ? 'expanded' : ''}`;
+      if (isExpanded && brief && brief.accentColor) {
+        btn.style.borderColor = brief.accentColor;
+      }
+
       btn.innerHTML = `
         <div class="stage-icon">${ui.icon}</div>
         <div class="stage-info">
@@ -193,15 +204,45 @@ const GameEngine = (() => {
           <div class="stage-sub">${english ? ui.subEn : ui.subKo}</div>
         </div>
         <div class="stage-best">Best: <br/>${Number(bestScore).toLocaleString()}</div>
+        <i class="fas fa-chevron-down stage-toggle-chevron"></i>
       `;
+
       btn.onclick = () => {
-        currentStageNum = num;
-        renderStageList();
-        if (typeof window.updateBriefingBox === 'function') {
-          window.updateBriefingBox(num);
+        if (currentStageNum === num) {
+          expandedStageNum = (expandedStageNum === num) ? null : num;
+        } else {
+          currentStageNum = num;
+          expandedStageNum = num;
         }
+        renderStageList();
       };
+
       stageList.appendChild(btn);
+
+      // 선택된 스테이지 바로 밑에 상세 브리핑 드로어 렌더링
+      if (isExpanded && brief) {
+        const avatarHtml = (typeof window.renderExecAvatar === 'function')
+          ? window.renderExecAvatar(brief.avatarKey, 54)
+          : '';
+
+        const drawer = document.createElement('div');
+        drawer.className = 'stage-accordion-drawer';
+        if (brief.accentColor) {
+          drawer.style.borderColor = brief.accentColor;
+        }
+        drawer.innerHTML = `
+          ${avatarHtml ? `<div style="flex-shrink:0;">${avatarHtml}</div>` : ''}
+          <div class="brief-content">
+            <div class="brief-guardian">
+              <span style="color:${brief.accentColor || '#ffeb3b'};">${brief.guardian}</span>
+              <span style="color:var(--neon-cyan); font-family:monospace; font-size:0.66rem;">STAGE 0${num} · ∞</span>
+            </div>
+            <p class="brief-story">${brief.story[lang]}</p>
+            <p class="brief-mission">${brief.mission[lang]}</p>
+          </div>
+        `;
+        stageList.appendChild(drawer);
+      }
     });
   };
 
@@ -313,7 +354,6 @@ const GameEngine = (() => {
     launchStage(currentStageNum);
   };
 
-  // 다음 단계로 스토리 이어가기 (Stage 5 완수 시 전용 랭킹 화면으로 직행)
   const proceedToNextStage = () => {
     const nextNum = currentStageNum + 1;
     if (nextNum > 5 || !stages[nextNum]) {
@@ -502,7 +542,6 @@ const GameEngine = (() => {
         const list = Array.isArray(data) ? data : [];
         const myNick = (document.getElementById('nickname')?.value || localStorage.getItem('vip2026_nickname') || '').trim();
 
-        // 내 순위 표시
         if (myPosEl) {
           const myIdx = myNick ? list.findIndex(r => String(r.nickname).trim() === myNick) : -1;
           if (myIdx >= 0) {
@@ -512,7 +551,6 @@ const GameEngine = (() => {
           }
         }
 
-        // TOP 3 포디움 (2위 - 1위 - 3위 배치)
         if (podiumGrid) {
           if (list.length > 0) {
             const slots = [
@@ -540,7 +578,6 @@ const GameEngine = (() => {
           }
         }
 
-        // 4위~10위 (데이터가 3명 이하일 때는 전체 표시)
         const tableRows = list.length > 3
           ? list.slice(3).map((r, idx) => ({ rank: idx + 4, ...r }))
           : list.map((r, idx) => ({ rank: idx + 1, ...r }));
@@ -570,6 +607,7 @@ const GameEngine = (() => {
   };
 
   return {
+    _stageAccordionHooked: true,
     registerStage, showIntro, showRanking, startSelectedStage, launchStage, proceedToNextStage,
     nextStageOrEnd, updateHud, updateCountdown, triggerComboToast, triggerShake,
     clearLoops, loadRankings, switchRankTab, renderStageList,

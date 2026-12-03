@@ -2,8 +2,8 @@ GameEngine.registerStage(5, {
   badge: "STAGE 5 · K-SECURITY (Gilles의 서울 바이러스 폭우 피하기)",
   title: "Cyber Rain Dodge: Survive the Hacker Barrage!",
   titleKo: "Gilles(Cyber Guardian)의 보안 사수전: 바이러스 폭우 피하기!",
-  descEn: "No time limit! While everyone is tipsy from Somaek, hackers are raining viruses down on Seoul!\nMove your mouse (or drag on mobile) left and right to dodge every falling virus and lightning bolt. Skim close to threats for a GRAZE bonus—one direct hit ends the run!",
-  descKo: "시간 제한 없음! 모두가 소맥에 취한 사이, 해커들이 서울 서버에 바이러스 폭우를 쏟아붓고 있습니다!\n클릭할 필요 없이 마우스를 좌우로 움직여(모바일은 드래그) 떨어지는 모든 바이러스와 번개를 피하세요! 아슬아슬하게 스쳐 피하면 GRAZE 보너스가 터지며, 한 번이라도 맞으면 즉시 종료됩니다!",
+  descEn: "No time limit! While everyone is tipsy from Somaek, hackers are raining viruses down on Seoul!\nMove left and right to dodge every falling virus and lightning bolt. Skim close to threats for a GRAZE bonus—one direct hit ends the run!",
+  descKo: "시간 제한 없음! 모두가 소맥에 취한 사이, 해커들이 서울 서버에 바이러스 폭우를 쏟아붓고 있습니다!\n 좌우로 움직여 떨어지는 모든 바이러스와 번개를 피하세요! 아슬아슬하게 스쳐 피하면 GRAZE 보너스가 터지며, 한 번이라도 맞으면 즉시 종료됩니다!",
   ruleEn: "No Time Limit · Move Mouse / Drag to Dodge · One Hit = Game Over!",
   ruleKo: "시간 제한 없음 · 마우스 이동 / 드래그로 전부 피하기 · 한 번이라도 맞으면 종료!",
   hint: "No timer! Move your mouse left & right to dodge all falling viruses!"
@@ -15,9 +15,6 @@ GameEngine.registerStage(5, {
   const isEn = () => (localStorage.getItem('khunters_lang') || 'ko') === 'en';
   const english = isEn();
 
-  // ==========================================
-  // 1. 토스 스타일 음계 상승 & 회피 효과음 (Web Audio)
-  // ==========================================
   const SCALE = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
   const playSfx = (type, step = 0) => {
     try {
@@ -707,9 +704,18 @@ GameEngine.registerStage(5, {
 
       ctx.translate(th.x, th.y);
       ctx.rotate(th.rot);
+
+      // 배경 네온 오라만 그림자로 먼저 그린 뒤 shadowBlur 초기화 (iOS 이모지 증발 방지)
       ctx.shadowColor = th.color;
-      ctx.shadowBlur = 14;
-      ctx.font = `${Math.round(th.radius * 1.65)}px sans-serif`;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(0, 0, th.radius * 0.85, 0, TWO_PI);
+      ctx.fillStyle = th.color + '26';
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
+
+      ctx.font = `${Math.round(th.radius * 1.65)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(th.icon, 0, 1);
