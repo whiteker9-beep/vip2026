@@ -1,445 +1,1120 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VIP 2026 : K-Culture 5-Stage Challenge</title>
-  <link rel="stylesheet" href="./game.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>K-HUNTERS : MISSION CONSOLE</title>
+  
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-main: #0a0a0c;      
+      --card-bg: rgba(15, 17, 26, 0.85);      
+      --card-border: rgba(0, 243, 255, 0.25);  
+      --neon-cyan: #00f3ff;
+      --neon-red: #ff0055;
+      --neon-purple: #b026ff;
+      --neon-yellow: #ffeb3b;
+      --neon-orange: #ff7a00;
+      --neon-green: #00ff66;
+      --text-muted: #94a3b8;
+      --text-bright: #f8fafc;
+    }
+    
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    ::-webkit-scrollbar { display: none; }
+
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: var(--bg-main);
+      background-image: 
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px),
+        radial-gradient(circle at 50% 0%, rgba(176, 38, 255, 0.18) 0%, transparent 60%);
+      background-size: 36px 36px, 36px 36px, 100% 100%;
+      color: var(--text-bright);
+      display: flex; justify-content: center; align-items: center;
+      height: 100vh; height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%; max-width: 440px; height: 100%;
+      background: transparent;
+      display: flex; flex-direction: column;
+      border-left: 1px solid rgba(255,255,255,0.06);
+      border-right: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .screen { display: none; flex-direction: column; height: 100%; overflow-y: auto; padding: 16px 15px; }
+    .screen.active { display: flex; }
+    .screen > * { flex-shrink: 0; }
+
+    .header-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 10px; margin-bottom: 12px;
+      border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+    }
+    .brand-logo {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 1.25rem; letter-spacing: 1.2px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--neon-green);
+      box-shadow: 0 0 8px var(--neon-green);
+      animation: pulseDot 1.4s infinite;
+    }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .header-actions { display: flex; align-items: center; gap: 5px; }
+    .lang-btn {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25);
+      color: #fff; font-family: monospace; font-size: 0.7rem; font-weight: 900;
+      padding: 5px 8px; border-radius: 999px; cursor: pointer;
+    }
+    .rank-nav-btn {
+      background: rgba(255, 235, 59, 0.12);
+      border: 1px solid rgba(255, 235, 59, 0.55);
+      color: var(--neon-yellow);
+      font-size: 0.72rem; font-weight: 900;
+      padding: 5px 9px; border-radius: 999px; cursor: pointer;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .rank-nav-btn:active { transform: scale(0.96); }
+    .home-link {
+      text-decoration: none; color: var(--neon-cyan);
+      font-size: 0.72rem; font-weight: 900;
+      padding: 5px 9px; border-radius: 999px;
+      background: rgba(0, 243, 255, 0.08);
+      border: 1px solid rgba(0, 243, 255, 0.45);
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    /* 상단 개인 결계 봉인율 게이지 */
+    .live-ops-card {
+      background: linear-gradient(135deg, rgba(255, 0, 85, 0.12) 0%, rgba(15, 17, 26, 0.92) 100%);
+      border: 1.5px solid rgba(255, 0, 85, 0.45);
+      border-radius: 14px; padding: 11px 13px; margin-bottom: 12px;
+      box-shadow: 0 0 18px rgba(255, 0, 85, 0.15);
+    }
+    .live-ops-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .phase-pill {
+      background: var(--neon-red); color: #fff;
+      font-family: monospace; font-size: 0.68rem; font-weight: 900;
+      padding: 2px 8px; border-radius: 6px; letter-spacing: 0.5px;
+    }
+    .seal-meta { font-family: monospace; font-size: 0.72rem; color: var(--neon-green); font-weight: 900; }
+    .live-ops-title { font-size: 0.86rem; font-weight: 900; color: #fff; margin-bottom: 7px; }
+    .seal-bar-bg {
+      width: 100%; height: 8px; background: rgba(0,0,0,0.75);
+      border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
+    }
+    .seal-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple), var(--neon-green));
+      box-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* K-HUNTER 내 요원카드 (Agent ID Card) */
+    .agent-id-card {
+      position: relative;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(13, 19, 38, 0.95) 0%, rgba(28, 14, 46, 0.92) 100%);
+      border: 1.5px solid rgba(0, 243, 255, 0.55);
+      border-radius: 16px;
+      padding: 12px 13px;
+      margin-bottom: 13px;
+      box-shadow: 0 0 22px rgba(0, 243, 255, 0.16), inset 0 0 18px rgba(176, 38, 255, 0.12);
+      overflow: hidden;
+    }
+    .agent-id-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-red), transparent);
+    }
+    .agent-card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 7px; margin-bottom: 10px;
+      border-bottom: 1px dashed rgba(0, 243, 255, 0.25);
+      font-family: monospace; font-size: 0.66rem; font-weight: 900;
+    }
+    .agent-card-agency {
+      color: var(--neon-cyan); letter-spacing: 0.8px;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .agent-rank-badge {
+      background: rgba(0, 243, 255, 0.14);
+      border: 1px solid rgba(0, 243, 255, 0.5);
+      color: var(--neon-cyan);
+      padding: 1px 7px; border-radius: 999px;
+    }
+    .agent-card-body {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .agent-avatar-col {
+      display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0;
+    }
+    .agent-class-tag {
+      font-family: monospace; font-size: 0.62rem; font-weight: 900;
+      background: linear-gradient(90deg, var(--neon-red), var(--neon-purple));
+      color: #fff; padding: 1px 7px; border-radius: 999px;
+      letter-spacing: 0.5px;
+    }
+    .agent-info-col {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px;
+    }
+    .agent-input-label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.68rem; font-weight: 900; color: #cbd5e1;
+    }
+    .agent-input-wrap {
+      position: relative; display: flex; align-items: center;
+    }
+    .agent-input-wrap input {
+      width: 100%;
+      padding: 8px 30px 8px 10px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(0, 243, 255, 0.45);
+      background: rgba(3, 6, 14, 0.85);
+      color: #ffffff;
+      font-weight: 900; font-size: 0.95rem;
+      outline: none;
+      user-select: text; -webkit-user-select: text;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .agent-input-wrap input:focus {
+      border-color: var(--neon-yellow);
+      box-shadow: 0 0 12px rgba(255, 235, 59, 0.35);
+    }
+    .agent-input-wrap i {
+      position: absolute; right: 10px; color: var(--neon-cyan); font-size: 0.78rem; pointer-events: none;
+    }
+    .agent-meta-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .agent-dept {
+      font-family: monospace; font-size: 0.65rem; color: #94a3b8; font-weight: 700;
+    }
+    .sector-pips {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .sector-pip {
+      width: 18px; height: 15px; border-radius: 4px;
+      font-family: monospace; font-size: 0.6rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #64748b;
+      transition: all 0.25s ease;
+    }
+    .sector-pip.cleared {
+      background: rgba(0, 255, 102, 0.18);
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+      box-shadow: 0 0 8px rgba(0, 255, 102, 0.4);
+    }
+
+    .section-label {
+      font-size: 0.72rem; font-weight: 900; color: var(--neon-cyan);
+      letter-spacing: 1px; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .stage-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .stage-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px; padding: 11px 13px; cursor: pointer;
+      transition: all 0.18s ease; position: relative; overflow: hidden;
+    }
+    .stage-btn.selected {
+      border-color: var(--neon-cyan);
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.12) 0%, rgba(176, 38, 255, 0.12) 100%);
+      box-shadow: 0 0 14px rgba(0, 243, 255, 0.22);
+    }
+    .stage-btn.selected::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: var(--neon-cyan);
+    }
+    .stage-icon { font-size: 1.75rem; margin-right: 11px; }
+    .stage-info { display: flex; flex-direction: column; flex: 1; text-align: left; }
+    .stage-title { font-size: 0.9rem; font-weight: 900; color: #fff; margin-bottom: 2px; }
+    .stage-sub { font-size: 0.7rem; color: var(--text-muted); }
+    .stage-best { font-size: 0.78rem; font-weight: 900; color: var(--neon-green); margin-left: 8px; }
+
+    .mission-brief-box {
+      background: rgba(0, 243, 255, 0.06);
+      border: 1.5px solid rgba(0, 243, 255, 0.35);
+      border-radius: 14px; padding: 12px 13px; margin-bottom: 14px;
+      display: flex; align-items: flex-start; gap: 11px;
+      transition: border-color 0.2s ease;
+    }
+    .brief-content { flex: 1; min-width: 0; }
+    .brief-guardian {
+      font-size: 0.74rem; font-weight: 900; color: var(--neon-yellow);
+      margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .brief-story {
+      font-size: 0.77rem; color: #e2e8f0; line-height: 1.45; margin: 0 0 6px 0; word-break: keep-all;
+    }
+    .brief-mission {
+      font-size: 0.73rem; font-weight: 900; color: var(--neon-cyan); margin: 0; word-break: keep-all;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, var(--neon-red) 0%, var(--neon-purple) 100%);
+      color: #fff; border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 16px; padding: 15px;
+      font-size: 1.02rem; font-weight: 900; letter-spacing: 0.5px;
+      cursor: pointer; width: 100%;
+      box-shadow: 0 0 22px rgba(255, 0, 85, 0.5);
+      margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .start-btn:active { transform: scale(0.97); }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px; padding: 11px;
+      font-size: 0.82rem; font-weight: 900; cursor: pointer; width: 100%;
+    }
+
+    /* 전용 랭킹 화면 스타일 */
+    .my-rank-banner {
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.12) 0%, rgba(176, 38, 255, 0.14) 100%);
+      border: 1.5px solid rgba(0, 243, 255, 0.45);
+      border-radius: 14px; padding: 10px 12px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .my-rank-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .my-rank-name { font-size: 0.88rem; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .my-rank-sub { font-family: monospace; font-size: 0.68rem; color: var(--neon-cyan); font-weight: 700; }
+    .my-rank-pos {
+      text-align: right; flex-shrink: 0;
+      font-family: monospace; font-size: 0.78rem; font-weight: 900; color: var(--neon-yellow);
+    }
+
+    .podium-grid {
+      display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: 7px;
+      align-items: end; margin-bottom: 12px; padding-top: 6px;
+    }
+    .podium-card {
+      background: rgba(15, 17, 26, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px; padding: 10px 6px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .podium-card.rank-1 {
+      border-color: #facc15;
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.18) 0%, rgba(15, 17, 26, 0.95) 100%);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.25);
+      padding: 14px 6px;
+    }
+    .podium-card.rank-2 {
+      border-color: #cbd5e1;
+      background: linear-gradient(180deg, rgba(203, 213, 225, 0.12) 0%, rgba(15, 17, 26, 0.95) 100%);
+    }
+    .podium-card.rank-3 {
+      border-color: #d97706;
+      background: linear-gradient(180deg, rgba(217, 119, 6, 0.14) 0%, rgba(15, 17, 26, 0.95) 100%);
+    }
+    .podium-medal { font-size: 1.35rem; line-height: 1; margin-bottom: 4px; }
+    .podium-card.rank-1 .podium-medal { font-size: 1.65rem; }
+    .podium-nick {
+      width: 100%; font-size: 0.76rem; font-weight: 900; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px;
+    }
+    .podium-score { font-family: monospace; font-size: 0.75rem; font-weight: 900; color: var(--neon-green); }
+    .podium-card.rank-1 .podium-score { color: var(--neon-yellow); font-size: 0.84rem; }
+
+    .rank-section {
+      background: var(--card-bg);
+      border: 1.5px solid rgba(0, 243, 255, 0.3);
+      border-radius: 16px; padding: 14px; margin-bottom: 14px;
+    }
+    .rank-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .rank-title { font-family: 'Black Han Sans', sans-serif; font-size: 1rem; color: var(--neon-yellow); }
+    .refresh-btn {
+      background: rgba(0, 243, 255, 0.1); border: 1px solid rgba(0, 243, 255, 0.4);
+      color: var(--neon-cyan); font-size: 0.7rem; font-weight: 900;
+      padding: 4px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .rank-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .rank-tab-btn {
+      background: rgba(0, 0, 0, 0.6); color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 7px 4px; border-radius: 8px;
+      font-size: 0.7rem; font-weight: 900; cursor: pointer;
+    }
+    .rank-tab-btn.active { background: var(--neon-cyan); color: #000; border-color: var(--neon-cyan); }
+    
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th { text-align: left; color: var(--neon-cyan); font-family: monospace; padding: 0 6px 7px 6px; border-bottom: 1px solid rgba(0, 243, 255, 0.25); font-size: 0.72rem; }
+    td { padding: 9px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-weight: 700; color: var(--text-bright); }
+    tr.my-row td { background: rgba(0, 243, 255, 0.12); color: var(--neon-cyan); }
+
+    .ingame-topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #050507; padding: 7px 14px;
+      border-bottom: 1px solid rgba(0, 243, 255, 0.2); z-index: 100;
+    }
+    .abort-btn {
+      background: rgba(255, 0, 85, 0.15); border: 1px solid var(--neon-red);
+      color: #ff80ab; padding: 4px 10px; border-radius: 8px;
+      font-size: 0.72rem; font-weight: 900; cursor: pointer;
+    }
+    #hud {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px; background: #000;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1); z-index: 100;
+    }
+    .hud-box { display: flex; flex-direction: column; }
+    .hud-label { font-family: monospace; font-size: 0.68rem; color: var(--text-muted); font-weight: 700; }
+    .hud-value { font-size: 1.5rem; font-weight: 900; line-height: 1.1; }
+    #play-area { flex: 1; position: relative; overflow: hidden; touch-action: none; background: #000; }
+    
+    .float-score { position: absolute; font-size: 1.2rem; font-weight: 900; pointer-events: none; animation: floatUp 0.6s ease-out forwards; z-index: 150; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+    @keyframes floatUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
+
+    #combo-toast {
+      position: absolute; top: 20%; left: 50%; transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      color: #fff; padding: 8px 20px; border-radius: 30px; border: 1.5px solid #fff;
+      font-weight: 900; font-size: 1.15rem; pointer-events: none;
+      opacity: 0; transition: opacity 0.2s, transform 0.2s; z-index: 200; white-space: nowrap;
+    }
+    #countdown-overlay {
+      position: absolute; inset: 0; background: rgba(5, 5, 10, 0.85);
+      backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
+      font-family: 'Black Han Sans', sans-serif; font-size: 6.5rem; color: var(--neon-cyan); z-index: 300;
+    }
+    
+    .hidden { display: none !important; }
+    .shake { animation: shakeAnim 0.3s both; border: 2px solid var(--neon-red); }
+    @keyframes shakeAnim { 20%, 80% { transform: translateX(3px); } 40%, 60% { transform: translateX(-3px); } }
+
+    .result-badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      border: 1px solid var(--neon-cyan); color: var(--neon-cyan);
+      font-family: monospace; font-size: 0.75rem; font-weight: 900;
+      margin-bottom: 8px; background: rgba(0, 243, 255, 0.1);
+    }
+    .result-title {
+      font-family: 'Black Han Sans', sans-serif; font-size: 2.2rem; margin: 0; color: #fff;
+      text-shadow: 2px 0 var(--neon-red), -2px 0 var(--neon-cyan);
+    }
+    .story-bridge-card {
+      background: rgba(0, 243, 255, 0.08);
+      border: 1.5px solid rgba(0, 243, 255, 0.45);
+      border-radius: 14px; padding: 13px 14px; margin-bottom: 14px;
+      text-align: left; font-size: 0.82rem; color: #f1f5f9;
+      line-height: 1.5; white-space: pre-line; word-break: keep-all;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(4px); z-index: 500;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-card {
+      background: #0d0f17; border: 2px solid var(--neon-cyan);
+      border-radius: 18px; width: 100%; max-width: 360px; padding: 20px; text-align: center;
+      box-shadow: 0 0 30px rgba(0, 243, 255, 0.25);
+    }
+    .modal-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .modal-btn {
+      padding: 11px; border-radius: 10px; border: none; font-weight: 900; font-size: 0.85rem; cursor: pointer;
+    }
+    #toast-msg {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: #050507; border: 1.5px solid var(--neon-green); color: var(--neon-green);
+      padding: 9px 16px; border-radius: 12px; font-size: 0.8rem; font-weight: 900;
+      z-index: 600; box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); white-space: nowrap;
+    }
+  </style>
 </head>
 <body>
-<div class="app">
-  <!-- 1. 메인 로비 (닉네임 + 스테이지 선택 + 통합/스테이지별 랭킹) -->
-  <div id="screen-intro">
-    <div>
-      <span class="badge">VIP 2026 K-CULTURE CHALLENGE</span>
-      <h1>Select a K-Culture Stage!</h1>
-      <div class="sub-ko">원하는 한국 문화 미니게임을 선택해 도전하세요!</div>
 
-      <div class="card" style="padding:12px 14px;">
-        <label for="nickname" style="font-size:0.88rem;">
-          <strong>Player Nickname (Team / Name)</strong>
-          <span style="font-size:0.78rem; color:#94a3b8;"> · 닉네임 (같은 닉네임으로 총점 합산!)</span>
-        </label>
-        <input type="text" id="nickname" placeholder="e.g. Marketing_Alex / 마케팅_홍길동" maxlength="14" style="margin-top:6px; padding:10px;" />
+<div id="toast-msg" class="hidden"></div>
+
+<div id="game-container">
+  
+  <!-- 1. 로비 화면 (K-HUNTERS 작전 본부) -->
+  <div id="screen-intro" class="screen active">
+    <div class="header-row">
+      <div class="brand-logo">
+        <span class="live-dot"></span>
+        <span><span style="color:var(--neon-cyan);">K-</span><span style="color:var(--neon-red);">HUNTERS</span></span>
       </div>
-
-      <!-- 5개 스테이지 선택 버튼 리스트 -->
-      <div class="stage-select-list" id="stage-list"></div>
-
-      <!-- 실시간 랭킹 보드 (전체 합산 + 스테이지 1~5 탭) -->
-      <div class="card" style="margin-top:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <strong style="font-size:0.95rem;">🏆 VIP 2026 TOP 10 <span style="font-size:0.78rem; color:#94a3b8;">(랭킹)</span></strong>
-          <button onclick="GameEngine.loadRankings()" style="background:none; border:none; color:#facc15; cursor:pointer; font-size:0.82rem;">Refresh ↻</button>
-        </div>
-        <div class="rank-tabs" id="lobby-rank-tabs">
-          <button class="rank-tab-btn active" onclick="GameEngine.switchRankTab('total', this)">👑 Total (합산)</button>
-          <button class="rank-tab-btn" onclick="GameEngine.switchRankTab('stage1', this)">1. Shaman (부적)</button>
-          <button class="rank-tab-btn" onclick="GameEngine.switchRankTab('stage2', this)">2. Herbal (쌍화탕)</button>
-          <button class="rank-tab-btn" onclick="GameEngine.switchRankTab('stage3', this)">3. Army/PX (군대)</button>
-          <button class="rank-tab-btn" onclick="GameEngine.switchRankTab('stage4', this)">4. Somaek (쏘맥)</button>
-          <button class="rank-tab-btn" onclick="GameEngine.switchRankTab('stage5', this)">5. Security (치안)</button>
-        </div>
-        <table>
-          <thead><tr><th>Rank</th><th>Player</th><th>Score</th></tr></thead>
-          <tbody id="lobby-rank-body"><tr><td colspan="3" style="text-align:center;">Loading...</td></tr></tbody>
-        </table>
+      <div class="header-actions">
+        <button onclick="GameEngine.showRanking('total')" class="rank-nav-btn">
+          <i class="fas fa-trophy"></i> <span data-ko="랭킹" data-en="RANK">랭킹</span>
+        </button>
+        <button onclick="toggleConsoleLang()" id="lang-toggle-btn" class="lang-btn">EN</button>
+        <a href="./index.html" class="home-link">
+          <i class="fas fa-book-open"></i> <span data-ko="세계관" data-en="LORE">세계관</span>
+        </a>
       </div>
     </div>
+
+    <!-- 내 스테이지 완주율 기반 서울 결계 게이지 -->
+    <div class="live-ops-card">
+      <div class="live-ops-top">
+        <span class="phase-pill" id="live-phase-pill">STAGE 01 MISSION</span>
+        <span class="seal-meta" id="live-seal-text">SEOUL SEAL 0% (0/5)</span>
+      </div>
+      <div class="live-ops-title" id="live-phase-headline">Phase 1. 영혼 결계 탈출 — 미영 (Fortune Master)</div>
+      <div class="seal-bar-bg">
+        <div class="seal-bar-fill" id="live-seal-bar"></div>
+      </div>
+    </div>
+
+    <!-- 내 요원카드 (고정 K-HUNTER 캐릭터 + 코드네임 + 관문 진행 뱃지) -->
+    <div class="agent-id-card">
+      <div class="agent-card-header">
+        <span class="agent-card-agency">
+          <i class="fas fa-shield-halved"></i>
+          <span data-ko="K-HUNTER 공식 요원증" data-en="K-HUNTER AGENT PASS">K-HUNTER 공식 요원증</span>
+        </span>
+        <span class="agent-rank-badge" id="agent-rank-badge">RANK: ROOKIE</span>
+      </div>
+
+      <div class="agent-card-body">
+        <div class="agent-avatar-col">
+          <div id="agent-card-avatar"></div>
+          <span class="agent-class-tag">K-HUNTER</span>
+        </div>
+
+        <div class="agent-info-col">
+          <div class="agent-input-label">
+            <span><i class="fas fa-id-badge" style="color:var(--neon-cyan);"></i> AGENT CODENAME</span>
+            <span style="color:#94a3b8; font-weight:700;" data-ko="터치해 입력" data-en="Tap to edit">터치해 입력</span>
+          </div>
+
+          <div class="agent-input-wrap">
+            <input type="text" id="nickname" placeholder="예: 마케팅_홍길동 / Alex" maxlength="14" />
+            <i class="fas fa-pen"></i>
+          </div>
+
+          <div class="agent-meta-row">
+            <span class="agent-dept">VEOLIA KR · 2026</span>
+            <div class="sector-pips" id="agent-sector-pips">
+              <span class="sector-pip" data-s="1">01</span>
+              <span class="sector-pip" data-s="2">02</span>
+              <span class="sector-pip" data-s="3">03</span>
+              <span class="sector-pip" data-s="4">04</span>
+              <span class="sector-pip" data-s="5">05</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 스테이지 선택 -->
+    <div class="section-label">
+      <i class="fas fa-crosshairs"></i> <span data-ko="START SECTOR (시작 관문 선택 · 1→5단계 연속 서바이벌)" data-en="START SECTOR (SEQUENTIAL SURVIVAL 1→5)">START SECTOR (시작 관문 선택 · 1→5단계 연속 서바이벌)</span>
+    </div>
+    <div class="stage-list" id="stage-list"></div>
+
+    <!-- 선택한 관문의 임원 아바타 & 상세 스토리 브리핑 -->
+    <div id="mission-brief-box" class="mission-brief-box">
+      <div id="brief-avatar-slot"></div>
+      <div class="brief-content">
+        <div class="brief-guardian">
+          <span id="brief-guardian-name">🔮 미영 / Miyoung (Fortune Master)</span>
+          <span id="brief-stage-tag" style="color:var(--neon-cyan); font-family:monospace; font-size:0.68rem;">STAGE 01 · ∞</span>
+        </div>
+        <p class="brief-story" id="brief-story-text"></p>
+        <p class="brief-mission" id="brief-mission-text"></p>
+      </div>
+    </div>
+
+    <!-- 작전 개시 버튼 -->
+    <button class="start-btn" onclick="handleMissionLaunch()">
+      <i class="fas fa-bolt"></i> <span data-ko="START SURVIVAL CAMPAIGN · 1→5단계 출격" data-en="START SURVIVAL CAMPAIGN (STAGE 1→5)">START SURVIVAL CAMPAIGN · 1→5단계 출격</span>
+    </button>
   </div>
 
-  <!-- 2. 선택한 스테이지 상세 가이드 -->
-  <div id="screen-bridge" class="hidden">
-    <div>
-      <span class="badge" id="bridge-badge">STAGE 1</span>
-      <h1 id="bridge-title">Stage 1</h1>
-      <div class="sub-ko" id="bridge-title-ko">제1관문</div>
-
-      <div class="card">
-        <p class="story-en" id="bridge-desc-en"></p>
-        <p class="story-ko" id="bridge-desc-ko" style="margin-top:6px;"></p>
-
-        <div class="rule-box">
-          <div class="rule-title">🎮 How to Play / 조작 방법</div>
-          <div class="rule-en" id="bridge-rule-en"></div>
-          <div class="rule-ko" id="bridge-rule-ko"></div>
-        </div>
+  <!-- 2. 전용 실시간 랭킹 화면 (#screen-ranking) -->
+  <div id="screen-ranking" class="screen">
+    <div class="header-row">
+      <div class="brand-logo">
+        <span style="color:var(--neon-yellow);">🏆</span>
+        <span><span style="color:var(--neon-cyan);">HALL OF</span> <span style="color:var(--neon-yellow);">FAME</span></span>
+      </div>
+      <div class="header-actions">
+        <button onclick="GameEngine.loadRankings(GameEngine.currentRankTab)" class="refresh-btn">SYNC ↻</button>
+        <button onclick="GameEngine.showIntro()" class="home-link" style="cursor:pointer;">
+          <i class="fas fa-arrow-left"></i> <span data-ko="작전 본부" data-en="LOBBY">작전 본부</span>
+        </button>
       </div>
     </div>
-    <div>
-      <button class="btn" onclick="GameEngine.launchCurrentStage()">Play Now / 도전 시작 ▶</button>
-      <button class="btn btn-secondary" onclick="GameEngine.goHome()">← Back to Stage Menu / 메뉴로 돌아가기</button>
+
+    <!-- 내 요원 랭킹 요약 배너 -->
+    <div class="my-rank-banner">
+      <div class="my-rank-left">
+        <div id="rank-screen-avatar"></div>
+        <div style="min-width:0;">
+          <div class="my-rank-name" id="rank-screen-nick">AGENT</div>
+          <div class="my-rank-sub" id="rank-screen-seal">SEAL 0% (0/5 SECTORS)</div>
+        </div>
+      </div>
+      <div class="my-rank-pos" id="rank-screen-mypos">TOP 10 CHECK</div>
     </div>
+
+    <!-- 카테고리 탭 -->
+    <div class="rank-tabs">
+      <button class="rank-tab-btn active" data-tab="total" onclick="GameEngine.switchRankTab('total', this)">👑 TOTAL</button>
+      <button class="rank-tab-btn" data-tab="stage1" onclick="GameEngine.switchRankTab('stage1', this)">01. WARD</button>
+      <button class="rank-tab-btn" data-tab="stage2" onclick="GameEngine.switchRankTab('stage2', this)">02. NEEDLE</button>
+      <button class="rank-tab-btn" data-tab="stage3" onclick="GameEngine.switchRankTab('stage3', this)">03. PX STACK</button>
+      <button class="rank-tab-btn" data-tab="stage4" onclick="GameEngine.switchRankTab('stage4', this)">04. SOMAEK</button>
+      <button class="rank-tab-btn" data-tab="stage5" onclick="GameEngine.switchRankTab('stage5', this)">05. DODGE</button>
+    </div>
+
+    <!-- TOP 3 네온 포디움 -->
+    <div id="rank-podium-grid" class="podium-grid"></div>
+
+    <!-- 4~10위 순위 테이블 -->
+    <div class="rank-section">
+      <div class="rank-header">
+        <div class="rank-title" id="rank-board-subtitle">👑 OVERALL TOP 10 AGENTS</div>
+      </div>
+      <table>
+        <thead><tr><th>RANK</th><th>AGENT</th><th style="text-align:right;">SCORE</th></tr></thead>
+        <tbody id="lobby-rank-body">
+          <tr><td colspan="3" style="text-align:center; padding:20px 0; color:#64748b;">Syncing leaderboard...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <button class="start-btn" onclick="GameEngine.showIntro()">
+      <i class="fas fa-gamepad"></i> <span data-ko="작전 본부로 돌아가기" data-en="BACK TO MISSION CONSOLE">작전 본부로 돌아가기</span>
+    </button>
   </div>
 
-  <!-- 3. 게임 플레이 화면 -->
-  <div id="screen-play" class="hidden">
-    <div>
-      <div class="hud">
-        <span>SCORE: <span id="hud-score">0</span> <span id="hud-combo" class="combo-pill hidden">x1.0</span></span>
-        <span id="hud-time">22s</span>
-      </div>
-      <div class="play-wrapper">
-        <div id="play-area"></div>
-        <div id="big-combo-toast" class="hidden"></div>
-        <div id="countdown-overlay" class="hidden"></div>
-      </div>
+  <!-- 3. 인게임 화면 -->
+  <div id="screen-game" class="screen" style="padding:0;">
+    <div class="ingame-topbar">
+      <span id="ingame-stage-progress" style="font-family:monospace; font-size:0.75rem; font-weight:900; color:var(--neon-cyan);">
+        CHAPTER 01 / 05
+      </span>
+      <button onclick="GameEngine.showIntro()" class="abort-btn">
+        <span data-ko="작전 중단 ✖" data-en="ABORT ✖">작전 중단 ✖</span>
+      </button>
     </div>
-    <div style="text-align:center; color:#cbd5e1; font-size:0.82rem; margin-top:8px; line-height:1.35;" id="play-hint"></div>
-    <button class="btn btn-secondary" style="padding:10px; font-size:0.85rem; margin-top:10px;" onclick="GameEngine.goHome()">Quit to Menu / 그만하고 메뉴로</button>
+    <div id="hud">
+      <div class="hud-box"><span class="hud-label">TIME</span><span class="hud-value" id="time-val" style="color:var(--neon-yellow);">∞</span></div>
+      <div class="hud-box" style="align-items:center;"><span class="hud-label">COMBO</span><span class="hud-value" id="combo-val" style="color:var(--neon-cyan);">0</span></div>
+      <div class="hud-box" style="align-items:flex-end;"><span class="hud-label">SCORE</span><span class="hud-value" id="score-val" style="color:var(--neon-green);">0</span></div>
+    </div>
+    <div id="play-area"></div>
+    <div id="combo-toast">🔥 COMBO!</div>
+    <div id="countdown-overlay" class="hidden">3</div>
   </div>
 
-  <!-- 4. 스테이지 클리어 결과 & 해당 스테이지/전체 랭킹 -->
-  <div id="screen-ending" class="hidden">
-    <div>
-      <span class="badge" style="background:#16a34a;" id="result-stage-badge">STAGE CLEAR</span>
-      <h1 id="ending-title">Stage Complete!</h1>
-      <div class="sub-ko" id="ending-sub">스테이지 기록이 저장되었습니다!</div>
-
-      <div class="card" style="text-align:center;">
-        <div style="color:#94a3b8; font-size:0.88rem;" id="result-nick"></div>
-        <div style="font-size:2.4rem; font-weight:900; color:#facc15; margin:4px 0;" id="result-score">0 pts</div>
-        <div style="color:#4ade80; font-weight:bold; font-size:0.9rem;" id="result-total-preview"></div>
-        <div style="color:#94a3b8; font-size:0.8rem; margin-top:6px;" id="save-status"></div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <strong style="font-size:0.95rem;" id="result-board-title">🏆 Stage TOP 10</strong>
-          <button onclick="GameEngine.loadRankings()" style="background:none; border:none; color:#facc15; cursor:pointer; font-size:0.82rem;">Refresh ↻</button>
-        </div>
-        <div class="rank-tabs" id="result-rank-tabs">
-          <button class="rank-tab-btn" data-tab="total" onclick="GameEngine.switchRankTab('total', this)">👑 Total (합산)</button>
-          <button class="rank-tab-btn" data-tab="stage1" onclick="GameEngine.switchRankTab('stage1', this)">1. Shaman</button>
-          <button class="rank-tab-btn" data-tab="stage2" onclick="GameEngine.switchRankTab('stage2', this)">2. Herbal</button>
-          <button class="rank-tab-btn" data-tab="stage3" onclick="GameEngine.switchRankTab('stage3', this)">3. Army/PX</button>
-          <button class="rank-tab-btn" data-tab="stage4" onclick="GameEngine.switchRankTab('stage4', this)">4. Somaek</button>
-          <button class="rank-tab-btn" data-tab="stage5" onclick="GameEngine.switchRankTab('stage5', this)">5. Security</button>
-        </div>
-        <table>
-          <thead><tr><th>Rank</th><th>Player</th><th>Score</th></tr></thead>
-          <tbody id="result-rank-body"><tr><td colspan="3" style="text-align:center;">Loading...</td></tr></tbody>
-        </table>
-      </div>
+  <!-- 4. 결과 & 다음 스토리 전환 화면 -->
+  <div id="screen-result" class="screen" style="justify-content:center;">
+    <div style="text-align:center; margin-bottom:14px;">
+      <div id="res-badge-text" class="result-badge">SECTOR 01 / 05 RECORDED</div>
+      <h1 id="res-main-title" class="result-title">STAGE 01 RECORD!</h1>
+      <div id="res-stage-name" style="color:var(--text-muted); font-size:0.9rem; margin-top:5px; font-weight:700;">Stage Name</div>
     </div>
-    <div>
-      <button class="btn" id="btn-next-stage" onclick="GameEngine.playNextStage()">Play Next Stage / 다음 스테이지 도전 ▶</button>
-      <button class="btn btn-secondary" onclick="GameEngine.goHome()">Stage Menu / 스테이지 선택 메뉴로</button>
+
+    <div class="rank-section" style="text-align:center; padding:20px 12px; border-color:var(--neon-purple); margin-bottom:12px;">
+      <div style="font-family:monospace; font-size:0.78rem; color:var(--neon-cyan); letter-spacing:1px;">STAGE SCORE</div>
+      <div id="res-score" style="font-size:3.6rem; font-weight:900; color:var(--neon-green); margin:6px 0; line-height:1; text-shadow:0 0 20px rgba(0,255,102,0.45);">0</div>
+      <div id="res-campaign-score" style="font-family:monospace; font-size:0.78rem; color:#e879f9; font-weight:900; margin-bottom:6px;">연속 작전 누적 총점: 0점</div>
+      <div id="save-status" style="font-size:0.8rem; color:var(--neon-yellow); font-weight:bold;">Transmitting record to HQ...</div>
+    </div>
+
+    <!-- 다음 단계로 이어지는 스토리 브릿지 -->
+    <div id="story-bridge-text" class="story-bridge-card"></div>
+
+    <!-- 다음 스토리 단계 진행 버튼 -->
+    <button id="res-next-btn" class="start-btn" onclick="GameEngine.proceedToNextStage()">
+      <i class="fas fa-forward"></i> <span data-ko="다음 스토리로 이동 ➔" data-en="NEXT CHAPTER ➔">다음 스토리로 이동 ➔</span>
+    </button>
+
+    <button class="secondary-btn" onclick="GameEngine.showIntro()">
+      <span data-ko="로비로 돌아가기 (작전 중단)" data-en="RETURN TO LOBBY">로비로 돌아가기 (작전 중단)</span>
+    </button>
+  </div>
+
+</div>
+
+<!-- Phase 5 임직원 보안 인증 (10종 랜덤 퀴즈) -->
+<div id="security-quiz-modal" class="modal-backdrop hidden">
+  <div class="modal-card" style="border-color: var(--neon-red);">
+    <div style="color:var(--neon-red); font-family:monospace; font-size:0.75rem; font-weight:900; margin-bottom:4px;">🚨 SECURITY BREACH CHECK</div>
+    <h3 style="margin:0 0 8px 0; color:#fff; font-size:1.1rem; font-weight:900;" data-ko="임직원 본인 인증 후 Stage 5 진입!" data-en="Verify Veolia Identity to Enter Stage 5!">임직원 본인 인증 후 Stage 5 진입!</h3>
+    <p id="quiz-question-text" style="font-size:0.86rem; color:var(--neon-yellow); font-weight:700; line-height:1.45; margin:10px 0 14px 0;"></p>
+    <div class="modal-btn-grid">
+      <button id="quiz-opt-a" onclick="answerSecurityQuiz(0)" class="modal-btn" style="background:rgba(0,243,255,0.15); border:1px solid var(--neon-cyan); color:#fff;"></button>
+      <button id="quiz-opt-b" onclick="answerSecurityQuiz(1)" class="modal-btn" style="background:rgba(176,38,255,0.2); border:1px solid var(--neon-purple); color:#fff;"></button>
     </div>
   </div>
 </div>
 
+<!-- 캐시 자동 우회 스크립트 로더 -->
 <script>
-  // ★ 새로 배포한 Google Apps Script 웹 앱 URL을 입력하세요 ★
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzBhwn3oJNghPm0jmB8BMGHy2OLyO8iwhDSB-yQue6B00iu4dK0WyS_eVs8I-Tuewn3/exec";
+  const ver = Date.now();
+  [
+    'js/avatars.js',
+    'js/minigame.js',
+    'js/stage1_shaman.js',
+    'js/stage2_medicine.js',
+    'js/stage3_army.js',
+    'js/stage4_somaek.js',
+    'js/stage5_security.js'
+  ].forEach(src => {
+    document.write(`<script src="${src}?v=${ver}"><\/script>`);
+  });
+</script>
 
-  window.GameEngine = {
-    stage: 1,
-    totalScore: 0, // 현재 플레이 중인 단일 스테이지의 점수
-    gameLoop: null,
-    timerInterval: null,
-    stagesInfo: {},
-    stageRunners: {},
-    rankingCache: { total: [], stage1: [], stage2: [], stage3: [], stage4: [], stage5: [] },
-    activeRankTab: 'total',
-
-    registerStage(num, info, runnerFn) {
-      this.stagesInfo[num] = info;
-      this.stageRunners[num] = runnerFn;
-    },
-
-    // 기기 내 개인 최고 기록 저장/조회 (5개 합산 미리보기용)
-    getLocalBest() {
-      try {
-        return JSON.parse(localStorage.getItem('vip2026_best_scores') || '{}');
-      } catch (e) { return {}; }
-    },
-    saveLocalBest(stageNum, score) {
-      const best = this.getLocalBest();
-      const key = 'stage' + stageNum;
-      if (!best[key] || score > best[key]) {
-        best[key] = score;
-        localStorage.setItem('vip2026_best_scores', JSON.stringify(best));
-      }
-      return best;
-    },
-
-    renderStageMenu() {
-      const listEl = document.getElementById('stage-list');
-      const best = this.getLocalBest();
-      const shortNames = {
-        1: { icon: '👻', en: 'Stage 1 · Shamanism', ko: '저승사자 부적 봉인' },
-        2: { icon: '🍵', en: 'Stage 2 · K-Medicine', ko: '쌍화탕 & 한방 침 놓기' },
-        3: { icon: '🪖', en: 'Stage 3 · Army & PX', ko: '눈가리기 & PX 화장품' },
-        4: { icon: '🍻', en: 'Stage 4 · Somaek & MZ', ko: '폭탄주 & MZ 회식 탈출' },
-        5: { icon: '🚲', en: 'Stage 5 · K-Security', ko: '카페 노트북 & 자전거 치안' }
-      };
-
-      listEl.innerHTML = [1, 2, 3, 4, 5].map(num => {
-        const s = shortNames[num];
-        const myScore = best['stage' + num];
-        return `
-          <button class="stage-card-btn" onclick="GameEngine.selectStage(${num})">
-            <div class="stage-card-left">
-              <span style="font-size:1.6rem;">${s.icon}</span>
-              <div>
-                <div style="font-weight:800; font-size:0.95rem;">${s.en}</div>
-                <div style="font-size:0.78rem; color:#94a3b8;">${s.ko}</div>
-              </div>
-            </div>
-            <div>
-              ${myScore !== undefined
-                ? `<span class="stage-best-tag">Best: ${myScore.toLocaleString()}</span>`
-                : `<span class="stage-num-badge">PLAY ▶</span>`}
-            </div>
-          </button>
-        `;
-      }).join('');
-    },
-
-    showOnly(id) {
-      ['screen-intro', 'screen-bridge', 'screen-play', 'screen-ending'].forEach(s => {
-        document.getElementById(s).classList.add('hidden');
-      });
-      document.getElementById(id).classList.remove('hidden');
-    },
-
-    selectStage(st) {
-      const nickInput = document.getElementById('nickname');
-      const nick = nickInput.value.trim();
-      if (!nick) {
-        alert("Please enter your nickname first! / 닉네임을 먼저 입력해주세요!");
-        nickInput.focus();
-        return;
-      }
-      localStorage.setItem('vip2026_nick', nick);
-      this.openBridge(st);
-    },
-
-    openBridge(st) {
-      this.clearLoops();
-      this.stage = st;
-      const info = this.stagesInfo[st];
-      document.getElementById('bridge-badge').innerText = info.badge;
-      document.getElementById('bridge-title').innerText = info.title;
-      document.getElementById('bridge-title-ko').innerText = info.titleKo;
-      document.getElementById('bridge-desc-en').innerText = info.descEn;
-      document.getElementById('bridge-desc-ko').innerText = info.descKo;
-      document.getElementById('bridge-rule-en').innerText = info.ruleEn;
-      document.getElementById('bridge-rule-ko').innerText = info.ruleKo;
-      this.showOnly('screen-bridge');
-    },
-
-    launchCurrentStage() {
-      this.clearLoops();
-      this.totalScore = 0; // 선택한 해당 스테이지 점수 0점부터 시작
-      this.showOnly('screen-play');
-      document.getElementById('play-hint').innerText = this.stagesInfo[this.stage].hint;
-      document.getElementById('hud-combo').classList.add('hidden');
-      document.getElementById('big-combo-toast').classList.add('hidden');
-      document.getElementById('countdown-overlay').classList.add('hidden');
-      this.stageRunners[this.stage](this);
-    },
-
-    updateHud(t, combo = 0, showComboPopup = false) {
-      document.getElementById('hud-score').innerText = this.totalScore.toLocaleString();
-      document.getElementById('hud-time').innerText = `${t}s`;
-
-      const comboEl = document.getElementById('hud-combo');
-      if (combo > 1) {
-        comboEl.classList.remove('hidden');
-        comboEl.innerText = `${combo} COMBO!`;
-        if (showComboPopup) this.triggerComboToast(combo);
-      } else {
-        comboEl.classList.add('hidden');
+<!-- 5대 서바이벌 스토리 브리핑 & 개인 완주율 게이지 컨트롤러 -->
+<script>
+  const STAGE_BRIEFINGS = {
+    1: {
+      avatarKey: "miyoung",
+      accentColor: "#e879f9",
+      guardian: "🔮 미영 / Miyoung (Fortune Master)",
+      headline: {
+        ko: "Phase 1. 영혼 결계 탈출 — 미영 (Fortune Master)",
+        en: "Phase 1. Spirit Ward Escape — Miyoung (Fortune Master)"
+      },
+      story: {
+        ko: "2027년 Veolia Korea 대박을 기원하며 신년 운세를 보러 간 미영(Fortune Master). 금지된 부적을 건드려 저승사자가 깨어나고 영혼들이 회전 결계 속으로 탈출했다!",
+        en: "Wishing for a mega 2027 for Veolia Korea, Miyoung (Fortune Master) touched a forbidden talisman—awakening the Grim Reaper and trapping spirits inside rotating wards!"
+      },
+      mission: {
+        ko: "👉 서바이벌 미션: 결계 고리의 빈틈(👻)이 12시 점선에 올 때 터치해 황금 부적(🧧)을 날려 봉인하라! (벽 충돌 시 종료)",
+        en: "👉 Survival Mission: Tap when a ring's ghost gap aligns at 12 o'clock to fire Golden Talismans (🧧)!"
       }
     },
-
-    triggerComboToast(combo) {
-      const toast = document.getElementById('big-combo-toast');
-      toast.innerHTML = `🔥 ${combo} COMBO!`;
-      toast.classList.remove('hidden');
-      toast.classList.remove('combo-pop-anim');
-      void toast.offsetWidth;
-      toast.classList.add('combo-pop-anim');
-      clearTimeout(this._comboTimer);
-      this._comboTimer = setTimeout(() => toast.classList.add('hidden'), 650);
-    },
-
-    updateCountdown(timeLeft) {
-      const cdEl = document.getElementById('countdown-overlay');
-      if (timeLeft <= 3 && timeLeft >= 1) {
-        cdEl.innerText = timeLeft;
-        cdEl.classList.remove('hidden');
-        cdEl.classList.remove('cd-pulse');
-        void cdEl.offsetWidth;
-        cdEl.classList.add('cd-pulse');
-      } else {
-        cdEl.classList.add('hidden');
+    2: {
+      avatarKey: "alex",
+      accentColor: "#34d399",
+      guardian: "🌿 Alexandre (Herbal Master)",
+      headline: {
+        ko: "Phase 2. 황금 침술 서바이벌 — Alexandre (Herbal Master)",
+        en: "Phase 2. Golden Acupuncture — Alexandre (Herbal Master)"
+      },
+      story: {
+        ko: "영혼 소동으로 기 빨린 손님이 몰려 한의원 약재가 싹 동나버렸다! 한국 문화 열정맨 Alexandre(Herbal Master)가 특급 황금 침술을 꺼내 들었다!",
+        en: "Spirit chaos drained everyone and wiped out the clinic's herbs! Passionate K-culture explorer Alexandre (Herbal Master) pulls out golden acupuncture needles!"
+      },
+      mission: {
+        ko: "👉 서바이벌 미션: 화면을 터치해 회전하는 약재판 빈틈에 황금 침(📍)을 꽂아라! (꽂힌 침과 충돌 시 종료)",
+        en: "👉 Survival Mission: Tap anywhere to pierce open gaps on the spinning herbal core without hitting existing needles!"
       }
     },
-
-    triggerShake() {
-      const area = document.getElementById('play-area');
-      area.classList.remove('shake');
-      void area.offsetWidth;
-      area.classList.add('shake');
-    },
-
-    clearLoops() {
-      clearInterval(this.gameLoop);
-      clearInterval(this.timerInterval);
-      const area = document.getElementById('play-area');
-      if (area) {
-        area.onpointerdown = null;
-        area.onpointermove = null;
-      }
-      const cdEl = document.getElementById('countdown-overlay');
-      if (cdEl) cdEl.classList.add('hidden');
-    },
-
-    // 개별 스테이지 종료 시 호출 (기존 stage1~5 JS 파일과 100% 호환)
-    nextStageOrEnd() {
-      this.finishSingleStage();
-    },
-
-    async finishSingleStage() {
-      this.clearLoops();
-      this.showOnly('screen-ending');
-
-      const stKey = 'stage' + this.stage;
-      const bestMap = this.saveLocalBest(this.stage, this.totalScore);
-      const myTotalSum = Object.values(bestMap).reduce((a, b) => a + b, 0);
-      const clearedCnt = Object.keys(bestMap).length;
-
-      const nick = document.getElementById('nickname').value.trim();
-      document.getElementById('result-stage-badge').innerText = `STAGE ${this.stage} CLEAR`;
-      document.getElementById('ending-title').innerText = this.stagesInfo[this.stage].title;
-      document.getElementById('ending-sub').innerText = `${this.stagesInfo[this.stage].titleKo} 완료!`;
-      document.getElementById('result-nick').innerText = `Player: ${nick}`;
-      document.getElementById('result-score').innerText = `${this.totalScore.toLocaleString()} pts`;
-      document.getElementById('result-total-preview').innerText =
-        `My Total Best (${clearedCnt}/5 Stages): ${myTotalSum.toLocaleString()} pts`;
-
-      // 다음 스테이지 버튼 표시 여부
-      const nextBtn = document.getElementById('btn-next-stage');
-      if (this.stage < 5) {
-        nextBtn.classList.remove('hidden');
-        nextBtn.innerText = `Play Stage ${this.stage + 1} / 다음 스테이지(${this.stage + 1}관문) ▶`;
-      } else {
-        nextBtn.classList.add('hidden');
-      }
-
-      // 결과 화면에서는 방금 깬 스테이지 랭킹 탭을 기본 선택
-      this.activeRankTab = stKey;
-      this.syncTabButtons();
-
-      const statusEl = document.getElementById('save-status');
-      if (SCRIPT_URL.startsWith('http')) {
-        statusEl.innerText = "Saving score... / 랭킹에 점수 등록 중...";
-        try {
-          await fetch(SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({
-              game: stKey,
-              nickname: nick,
-              score: this.totalScore
-            })
-          });
-          statusEl.innerText = "✅ Score Saved! / 랭킹 등록 완료!";
-          setTimeout(() => this.loadRankings(), 1200);
-        } catch (e) {
-          statusEl.innerText = "⚠️ Network error while saving. / 저장 지연";
-        }
-      } else {
-        statusEl.innerText = "Test Mode (Apps Script URL not set)";
+    3: {
+      avatarKey: "james",
+      accentColor: "#fbbf24",
+      guardian: "🪖 James (PX Commander)",
+      headline: {
+        ko: "Phase 3. 비밀 PX 무한 타워 — James (PX Commander)",
+        en: "Phase 3. Secret PX Stack — James (PX Commander)"
+      },
+      story: {
+        ko: "한방 치료로 체력을 회복한 직원들을 위해 James(PX Commander)가 비밀 PX 창고를 개방했다! 달팽이크림부터 슈넬치킨까지 하늘 높이 끝없이 쌓아 올려라!",
+        en: "To reward everyone after the herbal recovery, James (PX Commander) unlocks the secret PX vault! Stack snail cream and rations sky-high!"
+      },
+      mission: {
+        ko: "👉 서바이벌 미션: 좌우로 움직이는 PX 보급 박스를 터치해 한 번도 떨어뜨리지 않고 최대한 높이 쌓아라!",
+        en: "👉 Survival Mission: Tap anywhere to drop sliding PX supply boxes cleanly—one complete miss ends the run!"
       }
     },
-
-    playNextStage() {
-      if (this.stage < 5) this.openBridge(this.stage + 1);
-      else this.goHome();
-    },
-
-    goHome() {
-      this.clearLoops();
-      this.renderStageMenu();
-      this.activeRankTab = 'total';
-      this.syncTabButtons();
-      this.renderRankingTables();
-      this.showOnly('screen-intro');
-    },
-
-    switchRankTab(tabKey) {
-      this.activeRankTab = tabKey;
-      this.syncTabButtons();
-      this.renderRankingTables();
-    },
-
-    syncTabButtons() {
-      // 로비 탭 동기화
-      const lobbyBtns = document.querySelectorAll('#lobby-rank-tabs .rank-tab-btn');
-      const keys = ['total', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5'];
-      lobbyBtns.forEach((btn, idx) => {
-        btn.classList.toggle('active', keys[idx] === this.activeRankTab);
-      });
-      // 결과 화면 탭 동기화
-      const resBtns = document.querySelectorAll('#result-rank-tabs .rank-tab-btn');
-      resBtns.forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === this.activeRankTab);
-      });
-    },
-
-    renderRankingTables() {
-      const list = this.rankingCache[this.activeRankTab] || [];
-      const html = !SCRIPT_URL.startsWith('http')
-        ? '<tr><td colspan="3" style="text-align:center; color:#94a3b8;">Set Apps Script URL to view live rankings.</td></tr>'
-        : !list.length
-          ? '<tr><td colspan="3" style="text-align:center; color:#94a3b8;">No records yet. Be the first! / 첫 기록에 도전하세요!</td></tr>'
-          : list.map((item, i) => `
-              <tr>
-                <td>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i + 1)}</td>
-                <td>${String(item.nickname).replace(/[<>&"']/g, '')}${item.clearedCount ? ` <span style="font-size:0.72rem; color:#94a3b8;">(${item.clearedCount}/5)</span>` : ''}</td>
-                <td>${item.score.toLocaleString()}</td>
-              </tr>
-            `).join('');
-
-      document.getElementById('lobby-rank-body').innerHTML = html;
-      document.getElementById('result-rank-body').innerHTML = html;
-    },
-
-    async loadRankings() {
-      if (!SCRIPT_URL.startsWith('http')) {
-        this.renderRankingTables();
-        return;
+    4: {
+      avatarKey: "jim",
+      accentColor: "#ff7a00",
+      guardian: "🍻 Jim (Somaek Master)",
+      headline: {
+        ko: "Phase 4. 다단 폭탄주 도미노 — Jim (Somaek Master)",
+        en: "Phase 4. Rainbow Bomb Domino — Jim (Somaek Master)"
+      },
+      story: {
+        ko: "한약에 PX 보급까지 풀충전되어 에너지 200%가 된 Jim(Somaek Master)! 소주·콜라·복분자·석류 샷잔을 총동원해 4잔 도미노 폭탄주 파티를 선언했다!",
+        en: "Fully recharged to 200% by herbs and PX supplies, Jim (Somaek Master) brings out Soju, Cola, Bokbunja & Pomegranate shots for a multi-tier domino party!"
+      },
+      mission: {
+        ko: "👉 서바이벌 미션: 맥주잔 4개 위에 다단 샷잔을 정확히 쌓아 무지개 도미노 회오리를 터뜨려라!",
+        en: "👉 Survival Mission: Tap to stack multi-tier shots onto all 4 beer mugs to trigger a rainbow domino splash!"
       }
-      try {
-        const res = await fetch(SCRIPT_URL);
-        this.rankingCache = await res.json();
-        this.renderRankingTables();
-      } catch (e) {
-        const errHtml = '<tr><td colspan="3" style="text-align:center; color:#f87171;">Failed to load rankings.</td></tr>';
-        document.getElementById('lobby-rank-body').innerHTML = errHtml;
-        document.getElementById('result-rank-body').innerHTML = errHtml;
+    },
+    5: {
+      avatarKey: "gilles",
+      accentColor: "#38bdf8",
+      guardian: "🛡️ Gilles (for Cyber Guardian Jean-Marc)",
+      headline: {
+        ko: "Phase 5. 서울 바이러스 폭우 방어 — Gilles",
+        en: "Phase 5. Cyber Rain Dodge — Gilles"
+      },
+      story: {
+        ko: "모두가 Jim의 소맥에 취한 사이, Cyber Guardian Jean-Marc의 빈자리를 지키던 절친 Gilles의 방화벽 위로 해커들의 바이러스 폭우가 쏟아진다!",
+        en: "While everyone is tipsy from Jim's Somaek, hackers rain viruses down on the firewall guarded by Gilles (covering for Cyber Guardian Jean-Marc)!"
+      },
+      mission: {
+        ko: "👉 서바이벌 미션: 마우스를 움직이거나 좌우로 드래그해 쏟아지는 바이러스와 번개를 끝까지 피해 서울을 사수하라!",
+        en: "👉 Survival Mission: Move your mouse or drag left & right to dodge every falling virus and lightning bolt!"
       }
     }
   };
 
-  // 초기 화면 세팅
-  document.getElementById('nickname').value = localStorage.getItem('vip2026_nick') || '';
-  window.addEventListener('DOMContentLoaded', () => {
-    GameEngine.renderStageMenu();
-    GameEngine.loadRankings();
+  const SECURITY_QUIZZES = [
+    {
+      ko: "Q. 오늘 Cyber Guardian Jean-Marc을 대신해 서울 보안을 지키는 절친 수호자는?",
+      en: "Q. Who is covering for Cyber Guardian Jean-Marc to guard Seoul tonight?",
+      options: ["Gilles", "저승사자 (Grim Reaper)"],
+      answer: 0
+    },
+    {
+      ko: "Q. 비밀 PX 창고를 개방해 보급품 쌓기를 발동한 PX Commander는?",
+      en: "Q. Who is our PX Commander who unlocked the secret PX vault in Stage 3?",
+      options: ["Jim", "James"],
+      answer: 1
+    },
+    {
+      ko: "Q. 신년 운세를 보러 갔다가 금지된 부적을 건드린 Fortune Master는?",
+      en: "Q. Who is the Fortune Master who touched the forbidden talisman?",
+      options: ["미영 (Miyoung)", "Alexandre"],
+      answer: 0
+    },
+    {
+      ko: "Q. 한의원에서 황금 침술로 직원들의 기력을 회복시킨 Herbal Master는?",
+      en: "Q. Which Herbal Master restored everyone's energy with golden acupuncture?",
+      options: ["Alexandre", "Gilles"],
+      answer: 0
+    },
+    {
+      ko: "Q. 에너지 200% 충전 후 다단 폭탄주 파티를 연 Somaek Master는?",
+      en: "Q. Who is the Somaek Master who launched the bomb-shot domino party?",
+      options: ["James", "Jim"],
+      answer: 1
+    },
+    {
+      ko: "Q. 2026 연말 파티 K-HUNTERS 요원들이 소속된 자랑스러운 회사는?",
+      en: "Q. Which company do our 2026 K-HUNTERS agents belong to?",
+      options: ["Veolia Korea", "Seoul Reaper Corp"],
+      answer: 0
+    },
+    {
+      ko: "Q. 한국의 대표 회식 폭탄주 '소맥(Somaek)'의 기본 재료 조합은?",
+      en: "Q. What are the two classic ingredients in Korean 'Somaek'?",
+      options: ["소주 + 맥주 (Soju + Beer)", "막걸리 + 콜라 (Makgeolli + Cola)"],
+      answer: 0
+    },
+    {
+      ko: "Q. K-HUNTERS 프로필에서 멋진 카우보이 모자를 쓰고 등장한 수호자는?",
+      en: "Q. Which guardian wears a stylish cowboy hat in their K-HUNTER profile?",
+      options: ["Jim", "James"],
+      answer: 1
+    },
+    {
+      ko: "Q. Stage 5에서 Gilles와 함께 막아내야 할 해커들의 공격은?",
+      en: "Q. What hacker attack must you dodge alongside Gilles in Stage 5?",
+      options: ["바이러스 폭우 (Virus Rain)", "소맥 회오리 (Somaek Tornado)"],
+      answer: 0
+    },
+    {
+      ko: "Q. 서울 결계를 100% 봉인하기 위해 돌파해야 할 총 스테이지 수는?",
+      en: "Q. How many total stages must a K-HUNTER complete to seal Seoul 100%?",
+      options: ["5단계 (5 Stages)", "3단계 (3 Stages)"],
+      answer: 0
+    }
+  ];
+
+  localStorage.removeItem('khunters_phase5_verified');
+  window._phase5Verified = false;
+  let pendingQuizCallback = null;
+
+  let consoleLang = localStorage.getItem('khunters_lang') || ((navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en');
+  let selectedStageNum = 1;
+  let currentQuizObj = null;
+
+  function getClearedStages() {
+    const saved = JSON.parse(localStorage.getItem('khunters_cleared_stages') || '[]');
+    const set = new Set(saved.map(Number));
+    for (let i = 1; i <= 5; i++) {
+      if (Number(localStorage.getItem(`vip2026_best_${i}`)) > 0) {
+        set.add(i);
+      }
+    }
+    return [1, 2, 3, 4, 5].filter(n => set.has(n));
+  }
+
+  function updatePersonalProgress() {
+    const cleared = getClearedStages();
+    const count = cleared.length;
+    const pct = count * 20;
+
+    const bar = document.getElementById('live-seal-bar');
+    const txt = document.getElementById('live-seal-text');
+    const pill = document.getElementById('live-phase-pill');
+    const headline = document.getElementById('live-phase-headline');
+
+    if (bar) bar.style.width = `${pct}%`;
+    if (txt) {
+      if (count >= 5) {
+        txt.textContent = consoleLang === 'ko' ? '🎉 SEOUL SEAL 100% (5/5 완주!)' : '🎉 SEOUL SEAL 100% (5/5 DONE!)';
+        txt.style.color = '#ffeb3b';
+      } else {
+        txt.textContent = consoleLang === 'ko'
+          ? `내 결계 봉인율 ${pct}% (${count}/5 관문)`
+          : `MY SEAL ${pct}% (${count}/5 SECTORS)`;
+        txt.style.color = '#00ff66';
+      }
+    }
+
+    const nextStage = [1, 2, 3, 4, 5].find(n => !cleared.includes(n)) || 5;
+    if (pill) {
+      if (count >= 5) {
+        pill.textContent = 'ALL 5 CLEARED';
+        pill.style.background = '#00c853';
+      } else {
+        pill.textContent = `NEXT: STAGE 0${nextStage}`;
+        pill.style.background = '#ff0055';
+      }
+    }
+    if (headline) {
+      if (count >= 5) {
+        headline.textContent = consoleLang === 'ko'
+          ? '🏆 전 관문 봉인 완료! 진정한 K-HUNTER 마스터!'
+          : '🏆 ALL SECTORS SEALED! TRUE K-HUNTER MASTER!';
+      } else {
+        const info = STAGE_BRIEFINGS[nextStage] || STAGE_BRIEFINGS[1];
+        headline.textContent = info.headline[consoleLang];
+      }
+    }
+
+    const rankBadge = document.getElementById('agent-rank-badge');
+    if (rankBadge) {
+      if (count === 0) rankBadge.textContent = 'RANK: ROOKIE';
+      else if (count < 3) rankBadge.textContent = `RANK: HUNTER (${count}/5)`;
+      else if (count < 5) rankBadge.textContent = `RANK: ELITE (${count}/5)`;
+      else rankBadge.textContent = 'RANK: MASTER ★';
+    }
+
+    document.querySelectorAll('#agent-sector-pips .sector-pip').forEach(pip => {
+      const sNum = Number(pip.getAttribute('data-s'));
+      if (cleared.includes(sNum)) {
+        pip.classList.add('cleared');
+      } else {
+        pip.classList.remove('cleared');
+      }
+    });
+
+    // 랭킹 화면 요약 배너도 동기화
+    const rankNick = document.getElementById('rank-screen-nick');
+    const rankSeal = document.getElementById('rank-screen-seal');
+    const savedNick = (document.getElementById('nickname')?.value || localStorage.getItem('vip2026_nickname') || 'K-HUNTER').trim();
+    if (rankNick) rankNick.textContent = savedNick || 'K-HUNTER';
+    if (rankSeal) rankSeal.textContent = `SEAL ${pct}% (${count}/5 SECTORS)`;
+  }
+
+  function renderAgentCardAvatar() {
+    if (typeof window.renderExecAvatar !== 'function') return;
+    const slot = document.getElementById('agent-card-avatar');
+    if (slot) slot.innerHTML = window.renderExecAvatar('hunter', 68);
+
+    const rankSlot = document.getElementById('rank-screen-avatar');
+    if (rankSlot) rankSlot.innerHTML = window.renderExecAvatar('hunter', 44);
+  }
+
+  function applyConsoleLang() {
+    document.getElementById('lang-toggle-btn').textContent = consoleLang === 'ko' ? 'EN' : 'KR';
+    document.querySelectorAll('[data-ko]').forEach(el => {
+      el.textContent = el.getAttribute(`data-${consoleLang}`);
+    });
+    updateBriefingBox(selectedStageNum);
+    updatePersonalProgress();
+    if (window.GameEngine) {
+      if (typeof GameEngine.renderStageList === 'function') GameEngine.renderStageList();
+      if (document.getElementById('screen-ranking')?.classList.contains('active')) {
+        GameEngine.loadRankings(GameEngine.currentRankTab || 'total');
+      }
+    }
+  }
+
+  function toggleConsoleLang() {
+    consoleLang = consoleLang === 'ko' ? 'en' : 'ko';
+    localStorage.setItem('khunters_lang', consoleLang);
+    applyConsoleLang();
+  }
+
+  function updateBriefingBox(stageNum) {
+    selectedStageNum = stageNum;
+    const data = STAGE_BRIEFINGS[stageNum] || STAGE_BRIEFINGS[1];
+
+    const box = document.getElementById('mission-brief-box');
+    const avatarSlot = document.getElementById('brief-avatar-slot');
+    const guardianNameEl = document.getElementById('brief-guardian-name');
+
+    if (box) box.style.borderColor = `${data.accentColor}66`;
+    if (avatarSlot && typeof window.renderExecAvatar === 'function') {
+      avatarSlot.innerHTML = window.renderExecAvatar(data.avatarKey, 56);
+    }
+    if (guardianNameEl) {
+      guardianNameEl.textContent = data.guardian;
+      guardianNameEl.style.color = data.accentColor;
+    }
+
+    document.getElementById('brief-stage-tag').textContent = `STAGE 0${stageNum} · ∞`;
+    document.getElementById('brief-story-text').textContent = data.story[consoleLang];
+    document.getElementById('brief-mission-text').textContent = data.mission[consoleLang];
+  }
+
+  function attachStage5QuizHook() {
+    const engine = window.GameEngine;
+    if (!engine || engine._stage5QuizHooked) return;
+    engine._stage5QuizHooked = true;
+
+    const origLaunchStage = engine.launchStage.bind(engine);
+    engine.launchStage = function(stageNum) {
+      if (Number(stageNum) === 5 && !window._phase5Verified) {
+        openSecurityQuiz(() => {
+          window._phase5Verified = true;
+          origLaunchStage(5);
+        });
+        return;
+      }
+      if (Number(stageNum) !== 5) {
+        window._phase5Verified = false;
+      }
+      origLaunchStage(stageNum);
+    };
+
+    const origShowIntro = engine.showIntro.bind(engine);
+    engine.showIntro = function() {
+      window._phase5Verified = false;
+      origShowIntro();
+      updatePersonalProgress();
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderAgentCardAvatar();
+    attachStage5QuizHook();
+
+    const nickInput = document.getElementById('nickname');
+    if (nickInput) {
+      nickInput.addEventListener('input', () => {
+        localStorage.setItem('vip2026_nickname', nickInput.value.trim());
+        updatePersonalProgress();
+      });
+    }
+
+    const stageListEl = document.getElementById('stage-list');
+    if (stageListEl) {
+      stageListEl.addEventListener('click', () => {
+        setTimeout(() => {
+          const engine = window.GameEngine || (typeof GameEngine !== 'undefined' ? GameEngine : null);
+          if (engine && engine.currentStageNum) {
+            updateBriefingBox(engine.currentStageNum);
+          }
+        }, 0);
+      });
+    }
+
+    applyConsoleLang();
   });
+
+  window.addEventListener('load', () => {
+    renderAgentCardAvatar();
+    attachStage5QuizHook();
+    updatePersonalProgress();
+  });
+
+  function handleMissionLaunch() {
+    attachStage5QuizHook();
+    const engine = window.GameEngine || (typeof GameEngine !== 'undefined' ? GameEngine : null);
+    const activeStage = (engine && engine.currentStageNum) || selectedStageNum;
+
+    const nickInput = document.getElementById('nickname');
+    const nick = nickInput ? nickInput.value.trim() : '';
+    if (!nick) {
+      alert(consoleLang === 'ko' ? "요원 코드네임(닉네임)을 입력해주세요!" : "Please enter your Agent Codename!");
+      if (nickInput) nickInput.focus();
+      return;
+    }
+
+    if (activeStage === 5 && !window._phase5Verified) {
+      openSecurityQuiz(() => {
+        window._phase5Verified = true;
+        if (engine && typeof engine.startSelectedStage === 'function') {
+          engine.startSelectedStage();
+        }
+      });
+      return;
+    }
+    if (engine && typeof engine.startSelectedStage === 'function') {
+      engine.startSelectedStage();
+    }
+  }
+
+  function openSecurityQuiz(onSuccess) {
+    if (typeof onSuccess === 'function') {
+      pendingQuizCallback = onSuccess;
+    } else if (!pendingQuizCallback) {
+      pendingQuizCallback = () => {
+        const engine = window.GameEngine || (typeof GameEngine !== 'undefined' ? GameEngine : null);
+        if (engine) engine.launchStage(5);
+      };
+    }
+
+    const candidates = SECURITY_QUIZZES.filter(q => q !== currentQuizObj);
+    const pool = candidates.length > 0 ? candidates : SECURITY_QUIZZES;
+    currentQuizObj = pool[Math.floor(Math.random() * pool.length)];
+
+    document.getElementById('quiz-question-text').textContent = currentQuizObj[consoleLang];
+    document.getElementById('quiz-opt-a').textContent = currentQuizObj.options[0];
+    document.getElementById('quiz-opt-b').textContent = currentQuizObj.options[1];
+    openModal('security-quiz-modal');
+  }
+
+  function answerSecurityQuiz(idx) {
+    if (!currentQuizObj) return;
+
+    if (idx === currentQuizObj.answer) {
+      window._phase5Verified = true;
+      const list = JSON.parse(localStorage.getItem('khunters_buffs') || '[]');
+      if (!list.some(b => b.id === 'sec_verified')) {
+        list.push({ id: 'sec_verified', ko: '보안 인증 완료 (+30%)', en: 'Security Verified (+30%)' });
+        localStorage.setItem('khunters_buffs', JSON.stringify(list));
+      }
+      closeModal('security-quiz-modal');
+      showToast(consoleLang === 'ko' ? '✅ 임직원 인증 완료! Stage 5를 시작합니다.' : '✅ Verified! Launching Stage 5.');
+
+      const cb = pendingQuizCallback;
+      pendingQuizCallback = null;
+      setTimeout(() => {
+        if (typeof cb === 'function') cb();
+      }, 350);
+    } else {
+      showToast(consoleLang === 'ko' ? '⚠️ 오답입니다! 다시 확인해 주세요.' : '⚠️ Wrong answer! Try again.');
+      openSecurityQuiz();
+    }
+  }
+
+  function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+  function showToast(msg) {
+    const t = document.getElementById('toast-msg');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    setTimeout(() => t.classList.add('hidden'), 2800);
+  }
 </script>
 
-<!-- 기존 스테이지별 JS 파일 그대로 사용 -->
-<script src="./js/stage1_shaman.js"></script>
-<script src="./js/stage2_medicine.js"></script>
-<script src="./js/stage3_army.js"></script>
-<script src="./js/stage4_somaek.js"></script>
-<script src="./js/stage5_security.js"></script>
 </body>
 </html>

@@ -1,0 +1,341 @@
+/* ==========================================
+   글로벌 스타일 (앱 형태의 다크 테마)
+========================================== */
+:root {
+  --bg-main: #0a0f18;      
+  --card-bg: #111827;      
+  --card-border: #1f2937;  
+  --primary: #facc15;      
+  --text-muted: #9ca3af;
+  --text-bright: #f3f4f6;
+  --best-green: #4ade80;   
+}
+
+* { 
+  box-sizing: border-box; 
+  user-select: none; 
+  -webkit-user-select: none;
+}
+
+::-webkit-scrollbar { 
+  display: none; 
+}
+
+body {
+  margin: 0; 
+  padding: 0;
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--bg-main);
+  color: var(--text-bright);
+  display: flex; 
+  justify-content: center; 
+  align-items: center;
+  /* 화면 찌그러짐 방지: 100vh 및 100dvh 고정 */
+  height: 100vh; 
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#game-container {
+  position: relative;
+  width: 100%; 
+  max-width: 440px; 
+  height: 100%;
+  background: var(--bg-main);
+  display: flex; 
+  flex-direction: column;
+}
+
+.screen { 
+  display: none; 
+  flex-direction: column; 
+  height: 100%; 
+  overflow-y: auto; 
+  padding: 20px 16px; 
+}
+
+.screen.active { 
+  display: flex; 
+}
+
+/* ==========================================
+   로비 화면 (입력폼, 스테이지 리스트)
+========================================== */
+.header-row { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  margin-bottom: 20px; 
+}
+
+.input-group {
+  background: var(--card-bg); 
+  border: 1px solid var(--card-border);
+  border-radius: 12px; 
+  padding: 12px 16px; 
+  margin-bottom: 16px;
+}
+
+.input-group label { 
+  display: block; 
+  font-size: 0.85rem; 
+  font-weight: bold; 
+  color: var(--text-bright); 
+  margin-bottom: 8px; 
+}
+
+.input-group input {
+  width: 100%; 
+  padding: 10px; 
+  border-radius: 8px; 
+  border: none; 
+  background: #1f2937; 
+  color: #fff; 
+  font-weight: bold; 
+  font-size: 1rem; 
+  outline: none;
+}
+
+.input-group input::placeholder { 
+  color: #6b7280; 
+}
+
+.stage-list { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 8px; 
+  margin-bottom: 20px; 
+}
+
+.stage-btn {
+  display: flex; 
+  align-items: center; 
+  justify-content: space-between;
+  background: var(--card-bg); 
+  border: 1px solid var(--card-border);
+  border-radius: 12px; 
+  padding: 16px; 
+  cursor: pointer; 
+  transition: all 0.2s;
+}
+
+.stage-btn.selected { 
+  border-color: var(--primary); 
+  background: rgba(250, 204, 21, 0.05); 
+}
+
+.stage-btn:active { 
+  transform: scale(0.98); 
+}
+
+.stage-icon { 
+  font-size: 2rem; 
+  margin-right: 14px; 
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); 
+}
+
+.stage-info { 
+  display: flex; 
+  flex-direction: column; 
+  flex: 1; 
+  text-align: left; 
+}
+
+.stage-title { 
+  font-size: 0.95rem; 
+  font-weight: 900; 
+  color: #fff; 
+  margin-bottom: 4px; 
+}
+
+.stage-sub { 
+  font-size: 0.75rem; 
+  color: var(--text-muted); 
+}
+
+.stage-best { 
+  font-size: 0.85rem; 
+  font-weight: 900; 
+  color: var(--best-green); 
+  text-align: right; 
+  margin-left: 10px; 
+}
+
+/* ==========================================
+   랭킹 보드 (3x2 그리드 배열)
+========================================== */
+.rank-section {
+  background: var(--card-bg); 
+  border: 1px solid var(--card-border);
+  border-radius: 12px; 
+  padding: 16px; 
+  margin-bottom: 20px;
+}
+
+.rank-header { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  margin-bottom: 12px; 
+}
+
+.rank-tabs { 
+  display: grid; 
+  grid-template-columns: repeat(3, 1fr); 
+  gap: 6px; 
+  margin-bottom: 16px; 
+}
+
+.rank-tab-btn {
+  background: var(--bg-main); 
+  color: var(--text-muted); 
+  border: 1px solid var(--card-border); 
+  padding: 10px 4px; 
+  border-radius: 8px; 
+  font-size: 0.75rem; 
+  font-weight: bold; 
+  cursor: pointer;
+}
+
+.rank-tab-btn.active { 
+  background: var(--primary); 
+  color: #000; 
+  border-color: var(--primary); 
+}
+
+table { 
+  width: 100%; 
+  border-collapse: collapse; 
+  font-size: 0.85rem; 
+}
+
+th { 
+  text-align: left; 
+  color: var(--text-muted); 
+  padding: 0 4px 10px 4px; 
+  border-bottom: 1px solid var(--card-border); 
+  font-weight: bold; 
+}
+
+td { 
+  padding: 12px 4px; 
+  border-bottom: 1px solid var(--card-border); 
+  font-weight: bold; 
+  color: var(--text-bright); 
+}
+
+.start-btn {
+  background: var(--primary); 
+  color: #000; 
+  border: none; 
+  border-radius: 12px;
+  padding: 16px; 
+  font-size: 1.1rem; 
+  font-weight: 900; 
+  cursor: pointer; 
+  width: 100%;
+  box-shadow: 0 4px 12px rgba(250,204,21,0.2); 
+  margin-bottom: 20px;
+}
+
+.start-btn:active { 
+  transform: scale(0.96); 
+}
+
+/* ==========================================
+   인게임 HUD & 유틸리티
+========================================== */
+#hud {
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center;
+  padding: 12px 16px; 
+  background: #000; 
+  border-bottom: 1px solid var(--card-border);
+  z-index: 100;
+}
+
+.hud-box { 
+  display: flex; 
+  flex-direction: column; 
+}
+
+.hud-label { 
+  font-size: 0.7rem; 
+  color: var(--text-muted); 
+  font-weight: bold; 
+}
+
+.hud-value { 
+  font-size: 1.5rem; 
+  font-weight: 900; 
+  line-height: 1.1; 
+}
+
+/* 화면 찌그러짐 방지: flex:1 적용 및 위치 고정 */
+#play-area { 
+  flex: 1; 
+  position: relative; 
+  overflow: hidden; 
+  touch-action: none; 
+  background: #000; 
+}
+
+.float-score {
+  position: absolute; 
+  font-size: 1.2rem; 
+  font-weight: 900; 
+  pointer-events: none;
+  animation: floatUp 0.6s ease-out forwards; 
+  z-index: 150; 
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+}
+
+@keyframes floatUp { 
+  0% { transform: translateY(0); opacity: 1; } 
+  100% { transform: translateY(-40px); opacity: 0; } 
+}
+
+#combo-toast {
+  position: absolute; 
+  top: 20%; 
+  left: 50%; 
+  transform: translate(-50%, -50%);
+  background: linear-gradient(135deg, #facc15, #f59e0b); 
+  color: #000;
+  padding: 8px 20px; 
+  border-radius: 30px; 
+  font-weight: 900; 
+  font-size: 1.3rem;
+  pointer-events: none; 
+  opacity: 0; 
+  transition: opacity 0.2s, transform 0.2s; 
+  z-index: 200;
+}
+
+#countdown-overlay {
+  position: absolute; 
+  inset: 0; 
+  background: rgba(0,0,0,0.75);
+  display: flex; 
+  align-items: center; 
+  justify-content: center;
+  font-size: 6rem; 
+  font-weight: 900; 
+  color: #fff; 
+  z-index: 300;
+}
+
+.hidden { 
+  display: none !important; 
+}
+
+.shake { 
+  animation: shakeAnim 0.25s ease-in-out; 
+  box-shadow: inset 0 0 0 3px #ef4444; /* border 대신 내부 그림자 사용 */
+}
+
+@keyframes shakeAnim { 
+  20%, 80% { transform: translateX(3px); } 
+  40%, 60% { transform: translateX(-3px); } 
+}

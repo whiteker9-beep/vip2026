@@ -1,365 +1,764 @@
 GameEngine.registerStage(2, {
-  badge: "STAGE 2 · K-MEDICINE (한방 쌍화탕 & 역동 침술)",
-  title: "Gather 5 of Each Herb & Acupuncture!",
-  titleKo: "쌍화탕 3대 약재(각 5개) 달이기 & 경혈 침술",
-  descEn: "To brew authentic 'Ssanghwa-tang', collect 5 of EACH herb—5 Ginseng (🫚), 5 Licorice (🌿), and 5 Jujube (🍒)—while avoiding Bombs (💣)! Once brewed, treat the patient by tapping sequential acupoints (1→2→3...) and dodging the moving Forbidden Zone (🚫)!",
-  descKo: "정통 쌍화탕 레시피 도전! 인삼(🫚) 5개, 감초(🌿) 5개, 대추(🍒) 5개를 재료별로 모두 모아야 쌍화탕이 완성됩니다(폭탄 💣 주의)! 완성 후에는 떠다니는 금침(🚫)을 피해 혈자리(1→2→3...)에 침을 놓으세요!",
-  ruleEn: "1) Collect 5 of EACH herb: 🫚x5, 🌿x5, 🍒x5 (avoid 💣). 2) Tap 1→2→3... acupoints & dodge moving 🚫! (55s)",
-  ruleKo: "1단계: 인삼(🫚)·감초(🌿)·대추(🍒) 각각 5개씩 모으기 → 2단계: 움직이는 금침(🚫)을 피해 1→2→3... 순서대로 침 놓기!",
-  hint: "Collect 5 of EACH herb (🫚5 · 🌿5 · 🍒5), then dodge 🚫 & tap 1→2→3...! / 재료별 5개씩 모은 뒤 금침 피해 침 놓기!"
+  badge: "STAGE 2 · K-MEDICINE (Alexandre CFO의 황금 침술 서바이벌)",
+  title: "Acupuncture Hit: Pierce the Spinning Herbal Core!",
+  titleKo: "Alexandre의 한의원 대란: 빈틈에 황금 침 꽂기!",
+  descEn: "No time limit! Alexandre (Herbal Master) pulls out golden acupuncture needles!\nTap anywhere to fire needles into the spinning herbal core without hitting existing needles. Clear waves as the spin reverses and accelerates—one collision ends the run!",
+  descKo: "시간 제한 없음! Alexandre(Herbal Master)가 특급 황금 침술을 꺼내 들었습니다!\n화면 아무 곳이나 터치해 회전하는 약재판의 빈틈에 침을 꽂으세요! 웨이브가 올라갈수록 역회전과 급가속이 등장하며, 꽂힌 침끼리 부딪히면 즉시 종료됩니다!",
+  ruleEn: "No Time Limit · Tap to Shoot Needles · Avoid Stuck Needles!",
+  ruleKo: "시간 제한 없음 · 원터치 발사 · 꽂힌 침과 부딪히면 종료!",
+  hint: "No timer! Tap to shoot needles into empty gaps on the spinning wheel!"
 }, (engine) => {
+  if (window._stage2Cleanup) window._stage2Cleanup();
   engine.clearLoops();
 
   const area = document.getElementById('play-area');
-  let timeLeft = 55, combo = 0;
+  const isEn = () => (localStorage.getItem('khunters_lang') || 'ko') === 'en';
+  const english = isEn();
 
-  // 재료별 목표 개수 (각 5개씩)
-  const targetPerHerb = 5;
-  const herbCounts = { '🫚': 0, '🌿': 0, '🍒': 0 };
-  engine.updateHud(timeLeft, combo);
+  // ==========================================
+  // 1. 토스 스타일 음계 상승 & 타격 효과음 (Web Audio)
+  // ==========================================
+  const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+  const playSfx = (type, step = 0) => {
+    try {
+      const ctx = window._sharedAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      window._sharedAudioCtx = ctx;
+      if (ctx.state === 'suspended') ctx.resume();
 
-  const showFloatingText = (parent, x, y, text, color) => {
-    const fx = document.createElement('div');
-    fx.className = 'float-score';
-    fx.style.left = x + 'px';
-    fx.style.top = y + 'px';
-    fx.style.color = color;
-    fx.innerText = text;
-    parent.appendChild(fx);
-    setTimeout(() => fx.remove(), 600);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      const now = ctx.currentTime;
+
+      if (type === 'stick') {
+        const freq = SCALE[step % SCALE.length];
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.08);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (type === 'waveClear') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.06);
+        osc.frequency.setValueAtTime(783.99, now + 0.12);
+        osc.frequency.setValueAtTime(1046.50, now + 0.18);
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'fire') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(460, now + 0.32);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } else if (type === 'gameover') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(46, now + 0.45);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      }
+    } catch (e) {}
   };
 
   // ==========================================
-  // Phase 1: 재료별(🫚, 🌿, 🍒) 각각 5개씩 모아 쌍화탕 완성하기
+  // 2. 로비 버프 로드 (PX26 달팽이 방패 = 1회 충돌 방어, VIP/QR 배율)
   // ==========================================
-  const startBrewPhase = () => {
-    area.innerHTML = `
-      <div class="top-banner" id="herb-banner" style="padding:6px 10px;">
-        <div style="font-size:0.8rem; margin-bottom:4px;">🍵 Collect 5 of EACH Herb for Ssanghwa-tang! (Avoid 💣)</div>
-        <!-- 3대 약재별 5개 수집 현황 보드 -->
-        <div style="display:flex; justify-content:center; gap:8px;">
-          <div id="pill-🫚" style="background:#0f172a; border:1.5px solid #475569; border-radius:8px; padding:2px 8px; font-size:0.82rem; color:#fde68a; transition:all 0.2s;">
-            🫚 <span id="cnt-🫚">0</span>/5
+  const savedBuffs = JSON.parse(localStorage.getItem('khunters_buffs') || '[]');
+  let shieldCharges = 0;
+  let scoreMult = 1.0;
+  let peerApplied = false;
+
+  savedBuffs.forEach(b => {
+    if (b.id === 'code_PX26') shieldCharges = 1;
+    if (b.id.startsWith('vip_')) scoreMult += 0.5;
+    else if (b.id === 'code_NIGHT') scoreMult += 0.5;
+    else if (b.id === 'sec_verified') scoreMult += 0.3;
+    else if (b.id.startsWith('peer_') && !peerApplied) {
+      scoreMult += 0.2;
+      peerApplied = true;
+    }
+  });
+
+  // ==========================================
+  // 3. 칼꽂기(황금 침술) 물리 상태 변수
+  // ==========================================
+  const TWO_PI = Math.PI * 2;
+  const COLLISION_ARC = 0.21; // 침 간 충돌 판정 각도 (약 12도)
+  const PIN_LENGTH = 54;
+
+  const CORE_THEMES = [
+    { icon: '☯️', ko: '음양 약재판', en: 'YIN-YANG CORE', ring: '#34d399', fill: '#064e3b' },
+    { icon: '🫚', ko: '천년 산삼핵', en: 'GINSENG CORE',  ring: '#fbbf24', fill: '#78350f' },
+    { icon: '🌿', ko: '비방 약초환', en: 'HERBAL ORB',    ring: '#00f3ff', fill: '#0f172a' },
+    { icon: '👑', ko: 'CFO 황금 공진단', en: 'VIP ELIXIR', ring: '#ff0055', fill: '#4c0519' }
+  ];
+
+  let combo = 0;
+  let waveNum = 1;
+  let totalNeedlesStuck = 0;
+  let needlesRemaining = 6;
+  let isVipWave = false;
+
+  let isGameActive = false;
+  let isStageEnded = false;
+  let isGameOverTransition = false;
+  let isWaveTransition = false;
+
+  // 회전판 상태
+  let wheelAngle = 0;
+  let baseAngularVel = 1.9;
+  let spinTime = 0;
+  let spinPattern = 'STEADY'; // STEADY, REVERSE, SURGE, FLIP
+  let flipTimer = 0;
+  let wheelBump = 0;
+  let stuckPins = []; // { angle: number, isPreset: boolean }
+
+  // 발사 중인 침 & 튕겨나가는 실패 침 & 파편
+  let flyingPin = null;    // { y: number }
+  let deflectedPin = null; // { x, y, vx, vy, rot, vrot }
+  let particles = [];      // { x, y, vx, vy, alpha, color, size }
+  let lastFrameTime = 0;
+
+  let rafId = null;
+  let cutsceneTimers = [];
+
+  const handleKeyDown = (e) => {
+    if (!isGameActive || isStageEnded || isGameOverTransition || isWaveTransition) return;
+    if ((e.code === 'Space' || e.key === 'Enter' || e.key === 'ArrowUp') && !e.repeat) {
+      e.preventDefault();
+      shootNeedle();
+    }
+  };
+  window.addEventListener('keydown', handleKeyDown);
+
+  window._stage2Cleanup = () => {
+    isStageEnded = true;
+    window.removeEventListener('keydown', handleKeyDown);
+    if (rafId) cancelAnimationFrame(rafId);
+    cutsceneTimers.forEach(t => clearTimeout(t));
+  };
+
+  engine.updateHud('∞', combo);
+
+  // ==========================================
+  // 4. 화면 UI 구성 (4.6초 오프닝 컷신 + 칼꽂기 캔버스)
+  // ==========================================
+  area.innerHTML = `
+    <style>
+      @keyframes csProgress2 {
+        0% { width: 0%; }
+        100% { width: 100%; }
+      }
+      @keyframes needleLaunchCs {
+        0% { transform: translateY(24px) scale(0.7); opacity: 0; }
+        60% { transform: translateY(-6px) scale(1.15); opacity: 1; }
+        100% { transform: translateY(0) scale(1); opacity: 1; }
+      }
+    </style>
+
+    <!-- [오프닝 컷신] 총 4.6초: 1장면(2.2초) -> 2장면(2.4초) -->
+    <div id="s2-cutscene" style="
+      position: absolute; inset: 0; z-index: 140;
+      background: radial-gradient(circle at 50% 45%, #064e3b 0%, #05050a 82%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center; cursor: pointer;
+    ">
+      <div style="position:relative; width:100%; max-width:320px; min-height:250px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        
+        <!-- SCENE 1 (0.0s ~ 2.2s): 한의원 약재 부족 사태를 확인한 Alexandre Herbal Master -->
+        <div id="s2-cs-beat1" style="display:flex; flex-direction:column; align-items:center; width:100%;">
+          <div style="font-size:0.78rem; font-weight:900; color:#34d399; background:rgba(0,0,0,0.7); padding:5px 14px; border-radius:999px; border:1px solid rgba(52,211,153,0.5); margin-bottom:14px;">
+            ${english ? '🌿 SCENE 1/2 · Alexandre (Herbal Master)' : '🌿 장면 1/2 · 열정맨 Alexandre (Herbal Master)'}
           </div>
-          <div id="pill-🌿" style="background:#0f172a; border:1.5px solid #475569; border-radius:8px; padding:2px 8px; font-size:0.82rem; color:#86efac; transition:all 0.2s;">
-            🌿 <span id="cnt-🌿">0</span>/5
+
+          <div style="display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:14px;">
+            ${window.renderExecAvatar('alex', 88)}
+            <div style="font-size:2.6rem; line-height:1; background:rgba(255,0,85,0.2); border:1.5px solid #ff0055; padding:8px 12px; border-radius:14px;">
+              🫚❌
+            </div>
           </div>
-          <div id="pill-🍒" style="background:#0f172a; border:1.5px solid #475569; border-radius:8px; padding:2px 8px; font-size:0.82rem; color:#fca5a5; transition:all 0.2s;">
-            🍒 <span id="cnt-🍒">0</span>/5
+
+          <div style="background:rgba(15, 23, 42, 0.9); border:1.5px solid #34d399; border-radius:14px; padding:11px 16px; font-size:0.9rem; font-weight:900; color:#fff; line-height:1.45; word-break:keep-all;">
+            ${english
+              ? '"Spirit chaos drained everyone!<br><span style="color:#ffeb3b;">The clinic’s herbal stock is empty!</span>"'
+              : '"영혼 소동으로 기 빨린 손님이 몰려<br><span style="color:#ffeb3b;">한의원 약재가 싹 동나버렸다!</span>"'}
+          </div>
+        </div>
+
+        <!-- SCENE 2 (2.2s ~ 4.6s): 황금 침술 회전판 전개 -->
+        <div id="s2-cs-beat2" class="hidden" style="position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%;">
+          <div style="font-size:0.78rem; font-weight:900; color:#ffeb3b; background:rgba(0,0,0,0.7); padding:5px 14px; border-radius:999px; border:1px solid rgba(255,235,59,0.5); margin-bottom:12px;">
+            ${english ? '📍 SCENE 2/2 · GOLDEN ACUPUNCTURE!' : '📍 장면 2/2 · 특급 황금 침술 발동!'}
+          </div>
+
+          <div style="animation: needleLaunchCs 0.5s ease-out forwards; text-align:center;">
+            <div style="font-size:4.2rem; line-height:1; filter:drop-shadow(0 0 24px #34d399);">☯️✨</div>
+            <div style="font-size:2rem; line-height:1; margin-top:4px;">📍 📍 📍</div>
+          </div>
+
+          <div style="margin-top:14px; background:#ff0055; color:#fff; font-size:0.9rem; font-weight:900; padding:8px 16px; border-radius:14px; box-shadow:0 0 24px rgba(255,0,85,0.75); line-height:1.35; word-break:keep-all;">
+            ${english
+              ? '🚨 PIERCE THE OPEN GAPS!<br>DON’T HIT EXISTING NEEDLES!'
+              : '🚨 회전하는 약재판 빈틈에 침을 꽂아라!<br>꽂힌 침끼리 부딪히면 즉시 종료!'}
           </div>
         </div>
       </div>
-      <div class="herbal-stage" id="herbal-stage" style="height:calc(100% - 62px);">
-        <div class="wood-table"></div>
-        <div id="medicine-pot"><span class="pot-tag">쌍화탕</span></div>
-      </div>
-    `;
-    const stageEl = document.getElementById('herbal-stage');
-    const banner = document.getElementById('herb-banner');
-    const pot = document.getElementById('medicine-pot');
-    const potWidth = 68;
-    let potX = (stageEl.clientWidth - potWidth) / 2;
-    pot.style.left = potX + 'px';
-    let stunnedUntil = 0;
 
-    const movePot = (clientX) => {
-      if (Date.now() < stunnedUntil) return;
-      const rect = stageEl.getBoundingClientRect();
-      potX = Math.max(0, Math.min(rect.width - potWidth - 16, clientX - rect.left - potWidth / 2));
-      pot.style.left = potX + 'px';
+      <div style="position:absolute; bottom:18px; width:82%; max-width:300px;">
+        <div style="width:100%; height:4px; background:rgba(255,255,255,0.15); border-radius:999px; overflow:hidden; margin-bottom:8px;">
+          <div style="height:100%; background:#34d399; animation: csProgress2 4.6s linear forwards;"></div>
+        </div>
+        <div style="font-size:0.74rem; color:#cbd5e1; font-weight:700;">
+          ${english ? 'TAP ANYWHERE TO SKIP ⏭' : '화면을 터치하면 바로 시작 ⏭'}
+        </div>
+      </div>
+    </div>
+
+    <!-- 상단 서바이벌 상태바 -->
+    <div style="position:absolute; top:0; left:0; width:100%; height:36px; z-index:30; background:#05070e; border-bottom:1px solid rgba(0,243,255,0.25); padding:0 12px; display:flex; align-items:center; justify-content:space-between;">
+      <span id="s2-wave-badge" style="font-size:0.8rem; font-weight:900; color:#34d399;">
+        📍 WAVE 1 · 0 HIT
+      </span>
+      <span id="s2-pattern-pill" style="font-size:0.72rem; font-weight:900; color:#ffeb3b;">
+        ${english ? 'SURVIVAL · AIM FOR GAPS!' : '서바이벌 · 빈틈에 침 꽂기!'}
+      </span>
+      <span id="s2-shield-badge" style="font-size:0.7rem; font-weight:900; color:#00ff66;">
+        ${shieldCharges > 0 ? '🐌방패(1회)' : ''}
+      </span>
+    </div>
+
+    <!-- 메인 칼꽂기(황금 침술) 캔버스 스테이지 -->
+    <div id="s2-arena" style="
+      position: absolute; top: 36px; bottom: 0; left: 0; right: 0;
+      background: radial-gradient(circle at 50% 38%, #0f2922 0%, #090b12 72%, #040508 100%);
+      overflow: hidden; touch-action: none; cursor: pointer;
+    ">
+      <canvas id="s2-canvas" style="width:100%; height:100%; display:block;"></canvas>
+      <div id="s2-fx-layer" style="position:absolute; inset:0; pointer-events:none; z-index:45;"></div>
+
+      <div style="position:absolute; bottom:12px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.68); border:1px solid rgba(52,211,153,0.4); padding:5px 16px; border-radius:999px; font-size:0.74rem; font-weight:900; color:#e2e8f0; white-space:nowrap; pointer-events:none; z-index:40;">
+        👆 ${english ? 'TAP ANYWHERE TO FIRE NEEDLE' : '화면 아무 곳이나 터치해 침 발사!'}
+      </div>
+    </div>
+  `;
+
+  const arena = document.getElementById('s2-arena');
+  const canvas = document.getElementById('s2-canvas');
+  const ctx = canvas.getContext('2d');
+  const fxLayer = document.getElementById('s2-fx-layer');
+  const waveBadge = document.getElementById('s2-wave-badge');
+  const patternPill = document.getElementById('s2-pattern-pill');
+
+  // ==========================================
+  // 5. 각도 유틸리티 & 웨이브 생성
+  // ==========================================
+  const normalizeAngle = (a) => ((a % TWO_PI) + TWO_PI) % TWO_PI;
+  const shortestAngleDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+  const setupWave = (wave) => {
+    waveNum = wave;
+    isVipWave = (wave % 3 === 0);
+    flyingPin = null;
+    deflectedPin = null;
+    wheelAngle = 0;
+    spinTime = 0;
+    flipTimer = 2.1;
+
+    // 웨이브별 목표 침 개수 & 기본 꽂혀있는 방해 침 개수
+    needlesRemaining = Math.min(11, 5 + wave);
+    const presetCount = Math.min(4, Math.floor((wave + 1) / 2));
+
+    // 겹치지 않게 기본 침 배치
+    stuckPins = [];
+    let attempts = 0;
+    while (stuckPins.length < presetCount && attempts < 60) {
+      attempts++;
+      const candidate = Math.random() * TWO_PI;
+      const tooClose = stuckPins.some(p => Math.abs(shortestAngleDiff(candidate, p.angle)) < 0.65);
+      if (!tooClose) {
+        stuckPins.push({ angle: candidate, isPreset: true });
+      }
+    }
+
+    // 웨이브별 회전 패턴 & 속도 결정
+    const dir = (wave % 2 === 1) ? 1 : -1;
+    const speedMag = 1.85 + Math.min(2.1, (wave - 1) * 0.22);
+    baseAngularVel = dir * speedMag;
+
+    if (wave === 1) {
+      spinPattern = 'STEADY';
+    } else if (wave === 2) {
+      spinPattern = 'REVERSE';
+    } else if (wave % 3 === 0) {
+      spinPattern = 'SURGE'; // 가속 & 감속 리듬
+    } else {
+      spinPattern = 'FLIP';  // 주기적 방향 반전
+    }
+
+    updateTopHud();
+  };
+
+  const updateTopHud = () => {
+    if (waveBadge) {
+      waveBadge.innerText = `📍 WAVE ${waveNum} · ${totalNeedlesStuck} HIT`;
+    }
+    if (patternPill) {
+      if (isVipWave) {
+        patternPill.innerText = english ? '👑 CFO VIP CORE (2X PTS!)' : '👑 CFO 특급 약재판 (점수 2배!)';
+        patternPill.style.color = '#00f3ff';
+      } else if (spinPattern === 'SURGE') {
+        patternPill.innerText = english ? '⚡ VARIABLE SPEED!' : '⚡ 변속 회전 주의!';
+        patternPill.style.color = '#ffeb3b';
+      } else if (spinPattern === 'FLIP') {
+        patternPill.innerText = english ? '🔄 AUTO REVERSE!' : '🔄 역회전 전환 주의!';
+        patternPill.style.color = '#ff80ab';
+      } else {
+        patternPill.innerText = english ? 'SURVIVAL · AIM FOR GAPS!' : '서바이벌 · 빈틈에 침 꽂기!';
+        patternPill.style.color = '#ffeb3b';
+      }
+    }
+  };
+
+  const spawnFloatMsg = (x, y, text, color) => {
+    if (!fxLayer || isStageEnded) return;
+    const el = document.createElement('div');
+    el.className = 'float-score';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.transform = 'translateX(-50%)';
+    el.style.color = color;
+    el.style.fontSize = '1.02rem';
+    el.style.whiteSpace = 'nowrap';
+    el.innerText = text;
+    fxLayer.appendChild(el);
+    setTimeout(() => el.remove(), 600);
+  };
+
+  const spawnBurstParticles = (cx, cy, color) => {
+    for (let i = 0; i < 22; i++) {
+      const ang = (TWO_PI * i) / 22 + Math.random() * 0.2;
+      const spd = 140 + Math.random() * 240;
+      particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        alpha: 1.0,
+        color,
+        size: 4 + Math.random() * 5
+      });
+    }
+  };
+
+  // ==========================================
+  // 6. 충돌 게임 오버 & 침 발사 로직
+  // ==========================================
+  const triggerCollisionGameOver = (impactX, impactY) => {
+    isGameOverTransition = true;
+    playSfx('gameover');
+    if (navigator.vibrate) navigator.vibrate([90, 40, 150]);
+    engine.triggerShake();
+
+    // 튕겨나가는 침 물리 연출
+    deflectedPin = {
+      x: impactX,
+      y: impactY,
+      vx: (Math.random() < 0.5 ? -1 : 1) * 260,
+      vy: 340,
+      rot: 0,
+      vrot: 14
     };
-    stageEl.onpointermove = (e) => movePot(e.clientX);
-    stageEl.onpointerdown = (e) => movePot(e.clientX);
 
-    const allHerbs = ['🫚', '🌿', '🍒'];
-    let items = [], tick = 0;
+    const banner = document.createElement('div');
+    banner.style.cssText = `
+      position: absolute; top: 46%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(5, 7, 15, 0.94); border: 2.5px solid #ff0055;
+      border-radius: 18px; padding: 16px 24px; text-align: center; z-index: 80;
+      box-shadow: 0 0 30px rgba(255, 0, 85, 0.65); white-space: nowrap;
+    `;
+    banner.innerHTML = `
+      <div style="font-size:0.76rem; font-family:monospace; font-weight:900; color:#ff0055; margin-bottom:4px;">
+        ${english ? 'NEEDLES COLLIDED!' : '꽂혀 있는 침과 충돌!'}
+      </div>
+      <div style="font-size:1.45rem; font-weight:900; color:#ffeb3b;">
+        📍 WAVE ${waveNum} · ${totalNeedlesStuck} ${english ? 'NEEDLES!' : '개 명중!'}
+      </div>
+    `;
+    fxLayer.appendChild(banner);
 
-    engine.gameLoop = setInterval(() => {
-      tick++;
-      pot.style.opacity = Date.now() < stunnedUntil ? '0.4' : '1';
-      if (tick % 11 === 0) {
-        const isBomb = Math.random() < 0.25;
-        let chosenHerb = allHerbs[Math.floor(Math.random() * allHerbs.length)];
-
-        // 아직 5개를 못 채운 부족한 재료가 더 자주 나오도록 스마트 확률 보정
-        const neededHerbs = allHerbs.filter(h => herbCounts[h] < targetPerHerb);
-        if (neededHerbs.length > 0 && Math.random() < 0.72) {
-          chosenHerb = neededHerbs[Math.floor(Math.random() * neededHerbs.length)];
-        }
-
-        const el = document.createElement('div');
-        el.className = `falling-item ${isBomb ? 'item-bomb' : 'item-good'}`;
-        el.innerText = isBomb ? '💣' : chosenHerb;
-        const x = Math.random() * (stageEl.clientWidth - 46);
-        el.style.left = x + 'px';
-        el.style.top = '-20px';
-        stageEl.appendChild(el);
-        items.push({ el, x, y: -20, isBomb, herbType: chosenHerb, speed: 6.0 + Math.random() * 2.2 });
+    setTimeout(() => {
+      if (!isStageEnded) {
+        window._stage2Cleanup();
+        engine.nextStageOrEnd();
       }
+    }, 1050);
+  };
 
-      const catchTop = stageEl.clientHeight - 72;
-      const catchBottom = stageEl.clientHeight - 20;
+  const shootNeedle = () => {
+    if (!isGameActive || isStageEnded || isGameOverTransition || isWaveTransition) return;
+    if (flyingPin || needlesRemaining <= 0) return;
 
-      for (let i = items.length - 1; i >= 0; i--) {
-        const it = items[i];
-        it.y += it.speed;
-        it.el.style.top = it.y + 'px';
+    const h = arena.clientHeight || 440;
+    flyingPin = { y: h - 78 };
+  };
 
-        if (it.y >= catchTop && it.y <= catchBottom && Math.abs((it.x + 23) - (potX + potWidth / 2)) < 40) {
-          if (it.isBomb) {
-            combo = 0;
-            engine.totalScore = Math.max(0, engine.totalScore - 140);
-            stunnedUntil = Date.now() + 650;
-            showFloatingText(stageEl, potX + 8, catchTop - 10, '💥 -140', '#f87171');
-            engine.triggerShake();
-            engine.updateHud(timeLeft, combo, false);
-          } else {
-            combo++;
-            const hType = it.herbType;
-            const wasIncomplete = herbCounts[hType] < targetPerHerb;
-            herbCounts[hType] = Math.min(targetPerHerb, herbCounts[hType] + 1);
-
-            const gain = (wasIncomplete ? 85 : 40) + (combo * 8);
-            engine.totalScore += gain;
-            pot.style.transform = 'scale(1.14, 0.88)';
-            setTimeout(() => { if (pot) pot.style.transform = 'scale(1, 1)'; }, 110);
-
-            // 상단 재료 카운터 UI 업데이트
-            const cntEl = document.getElementById(`cnt-${hType}`);
-            const pillEl = document.getElementById(`pill-${hType}`);
-            if (cntEl) cntEl.innerText = herbCounts[hType];
-
-            if (wasIncomplete && herbCounts[hType] === targetPerHerb) {
-              // 해당 재료 5개 달성 완료 표시!
-              if (pillEl) {
-                pillEl.style.background = '#065f46';
-                pillEl.style.borderColor = '#4ade80';
-                pillEl.style.transform = 'scale(1.15)';
-                setTimeout(() => { if (pillEl) pillEl.style.transform = 'scale(1)'; }, 220);
-              }
-              showFloatingText(stageEl, potX - 8, catchTop - 16, `${hType} 5/5 완료! +${gain}`, '#4ade80');
-            } else if (!wasIncomplete) {
-              showFloatingText(stageEl, potX + 4, catchTop - 10, `보너스 +${gain}`, '#94a3b8');
-            } else {
-              showFloatingText(stageEl, potX + 10, catchTop - 10, `${hType} +${gain}`, '#facc15');
-            }
-
-            engine.updateHud(timeLeft, combo, true);
-
-            // 3가지 재료 모두 5개씩 채웠는지 확인
-            const allCompleted = allHerbs.every(h => herbCounts[h] >= targetPerHerb);
-            if (allCompleted) {
-              clearInterval(engine.gameLoop);
-              engine.totalScore += 350;
-              engine.updateHud(timeLeft, combo, false);
-              banner.style.background = '#065f46';
-              banner.style.color = '#6ee7b7';
-              banner.innerHTML = `🍵 Ssanghwa-tang Brewed! (+350) Next: Acupuncture!<br/><span style="font-size:0.74rem;">모든 약재 5개씩 수집 완료! 이제 환자의 몸에 침을 놓아주세요!</span>`;
-              setTimeout(() => { if (timeLeft > 0) startAcupuncturePhase(); }, 950);
-              return;
-            }
-          }
-          it.el.remove();
-          items.splice(i, 1);
-        } else if (it.y > stageEl.clientHeight) {
-          it.el.remove();
-          items.splice(i, 1);
-        }
-      }
-    }, 22);
+  arena.onpointerdown = (e) => {
+    e.preventDefault();
+    shootNeedle();
   };
 
   // ==========================================
-  // Phase 2: 순차 출현(3~5혈 가변) + 움직이는 금침(🚫) 회피 침술
+  // 7. 60fps 고해상도 캔버스 물리 & 렌더링 루프
   // ==========================================
-  const startAcupuncturePhase = () => {
-    clearInterval(engine.gameLoop);
-    area.innerHTML = `
-      <div class="top-banner" style="background:#7f1d1d; color:#fecaca;" id="acu-banner">
-        📍 Acupuncture! Tap points in order · Dodge moving 🚫!<br/>
-        <span style="font-size:0.75rem; font-weight:normal;">차례로 뜨는 혈자리(1→2→3...)에 침 놓기! 떠다니는 금침(🚫) 주의!</span>
-      </div>
-      <div class="acu-stage" id="acu-stage">
-        <div class="body-diagram" id="body-diagram" style="width:280px; height:288px;">
-          <svg viewBox="0 0 200 240" style="width:100%; height:100%; pointer-events:none;">
-            <g fill="rgba(253, 230, 138, 0.14)" stroke="rgba(251, 191, 36, 0.55)" stroke-width="2.2" stroke-linejoin="round">
-              <circle cx="100" cy="28" r="19" />
-              <path d="M91,46 L91,56 L62,64 L44,126 L56,130 L72,82 L75,142 L68,224 L84,224 L96,154 L104,154 L116,224 L132,224 L125,142 L128,82 L144,130 L156,126 L138,64 L109,56 L109,46 Z" />
-            </g>
-            <line x1="100" y1="15" x2="100" y2="145" stroke="rgba(248, 113, 113, 0.35)" stroke-width="1.5" stroke-dasharray="3,3" />
-            <line x1="65" y1="68" x2="135" y2="68" stroke="rgba(248, 113, 113, 0.35)" stroke-width="1.5" stroke-dasharray="3,3" />
-            <line x1="78" y1="155" x2="76" y2="220" stroke="rgba(248, 113, 113, 0.35)" stroke-width="1.5" stroke-dasharray="3,3" />
-            <line x1="122" y1="155" x2="124" y2="220" stroke="rgba(248, 113, 113, 0.35)" stroke-width="1.5" stroke-dasharray="3,3" />
-          </svg>
-        </div>
-      </div>
-    `;
-    const diagram = document.getElementById('body-diagram');
-    const acuBanner = document.getElementById('acu-banner');
+  const renderLoop = (now) => {
+    if (isStageEnded) return;
+    if (!lastFrameTime) lastFrameTime = now;
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
 
-    const bodyAcupoints = [
-      { name: '백회', xPct: 50, yPct: 9 },
-      { name: '견정(좌)', xPct: 30, yPct: 27 },
-      { name: '견정(우)', xPct: 70, yPct: 27 },
-      { name: '단중', xPct: 50, yPct: 38 },
-      { name: '중완', xPct: 50, yPct: 50 },
-      { name: '합곡(좌)', xPct: 22, yPct: 54 },
-      { name: '합곡(우)', xPct: 78, yPct: 54 },
-      { name: '족삼리(좌)', xPct: 38, yPct: 74 },
-      { name: '족삼리(우)', xPct: 62, yPct: 74 },
-      { name: '태충(좌)', xPct: 38, yPct: 91 },
-      { name: '태충(우)', xPct: 62, yPct: 91 }
-    ];
+    const w = arena.clientWidth || 360;
+    const h = arena.clientHeight || 440;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
 
-    const movingForbiddens = [0, 1].map((idx) => {
-      const el = document.createElement('div');
-      el.className = 'acu-point';
-      el.style.width = '42px';
-      el.style.height = '42px';
-      el.style.background = 'radial-gradient(circle, #7e22ce 35%, rgba(126,34,206,0.3) 75%, transparent 100%)';
-      el.style.borderColor = '#e879f9';
-      el.style.animation = 'none';
-      el.style.zIndex = '8';
-      el.innerHTML = `<span style="font-size:1rem;">🚫</span><span class="pt-label">금침</span>`;
+    const cx = w / 2;
+    const cy = h * 0.37;
+    const radius = Math.min(w, h) * 0.23;
+    const theme = isVipWave ? CORE_THEMES[3] : CORE_THEMES[(waveNum - 1) % 3];
 
-      const fObj = {
-        el,
-        x: idx === 0 ? 40 : 190,
-        y: idx === 0 ? 60 : 180,
-        vx: idx === 0 ? 2.4 : -2.6,
-        vy: idx === 0 ? 1.9 : -2.1
-      };
+    // 1) 회전판 각속도 계산
+    if (isGameActive && !isGameOverTransition && !isWaveTransition) {
+      spinTime += dt;
+      let currentVel = baseAngularVel;
 
-      el.onpointerdown = (e) => {
-        e.stopPropagation();
-        combo = 0;
-        engine.totalScore = Math.max(0, engine.totalScore - 100);
-        engine.updateHud(timeLeft, combo, false);
-        engine.triggerShake();
-        showFloatingText(diagram, fObj.x, fObj.y - 16, '🚫 금침 적중! -100', '#e879f9');
-      };
+      if (spinPattern === 'SURGE') {
+        // 부드러운 가속·감속 리듬 (멈추지 않고 속도 변화)
+        const factor = 0.45 + 0.95 * ((Math.sin(spinTime * 2.6) + 1) / 2);
+        currentVel = baseAngularVel * factor;
+      } else if (spinPattern === 'FLIP') {
+        flipTimer -= dt;
+        if (flipTimer <= 0) {
+          baseAngularVel *= -1;
+          flipTimer = 1.6 + Math.random() * 1.1;
+        }
+        currentVel = baseAngularVel;
+      }
 
-      diagram.appendChild(el);
-      return fObj;
+      wheelAngle = normalizeAngle(wheelAngle + currentVel * dt);
+    }
+
+    if (wheelBump > 0) wheelBump = Math.max(0, wheelBump - dt * 5);
+
+    // 2) 발사된 침 이동 & 명중/충돌 판정
+    if (flyingPin && !isGameOverTransition) {
+      flyingPin.y -= 1750 * dt;
+      const impactY = cy + radius;
+
+      if (flyingPin.y <= impactY) {
+        flyingPin = null;
+        // 회전판 하단 정중앙(Math.PI / 2) 기준 로컬 각도 변환
+        const impactLocalAngle = normalizeAngle(Math.PI / 2 - wheelAngle);
+
+        // 기존에 꽂힌 침과 충돌 검사
+        const collidedIdx = stuckPins.findIndex(
+          p => Math.abs(shortestAngleDiff(impactLocalAngle, p.angle)) < COLLISION_ARC
+        );
+
+        if (collidedIdx !== -1) {
+          // 충돌 발생! PX26 달팽이 방패 보유 시 기존 침 파괴 후 계속 진행
+          if (shieldCharges > 0) {
+            shieldCharges--;
+            const sBadge = document.getElementById('s2-shield-badge');
+            if (sBadge) sBadge.innerText = '';
+            stuckPins.splice(collidedIdx, 1);
+            playSfx('waveClear');
+            if (navigator.vibrate) navigator.vibrate([30, 20, 50]);
+            spawnFloatMsg(cx, impactY + 28, english ? '🐌 SNAIL SHIELD SAVED!' : '🐌 달팽이 방패 방어!', '#00ff66');
+          } else {
+            triggerCollisionGameOver(cx, impactY + 24);
+          }
+        } else {
+          // 명중 성공!
+          stuckPins.push({ angle: impactLocalAngle, isPreset: false });
+          combo++;
+          totalNeedlesStuck++;
+          needlesRemaining--;
+          wheelBump = 1.0;
+
+          playSfx('stick', combo);
+          if (navigator.vibrate) navigator.vibrate(18);
+
+          const waveMult = isVipWave ? 2 : 1;
+          const rawGain = (110 + Math.min(220, combo * 12)) * waveMult;
+          const gain = Math.round(rawGain * scoreMult);
+          engine.totalScore += gain;
+          engine.updateHud('∞', combo, combo > 1 && combo % 5 === 0);
+          updateTopHud();
+
+          spawnFloatMsg(cx + 42, impactY + 20, `+${gain}`, isVipWave ? '#00f3ff' : '#4ade80');
+
+          // 웨이브 목표 개수 모두 꽂았을 때!
+          if (needlesRemaining <= 0) {
+            isWaveTransition = true;
+            playSfx('waveClear');
+            if (navigator.vibrate) navigator.vibrate([35, 25, 60]);
+
+            const clearBonus = Math.round((250 + waveNum * 50) * waveMult * scoreMult);
+            engine.totalScore += clearBonus;
+            engine.updateHud('∞', combo, true);
+
+            spawnBurstParticles(cx, cy, theme.ring);
+            spawnFloatMsg(
+              cx,
+              cy - radius - 22,
+              english ? `🎉 WAVE ${waveNum} CLEAR! +${clearBonus}` : `🎉 WAVE ${waveNum} 돌파! +${clearBonus}`,
+              '#ffeb3b'
+            );
+
+            setTimeout(() => {
+              if (!isStageEnded && !isGameOverTransition) {
+                isWaveTransition = false;
+                setupWave(waveNum + 1);
+              }
+            }, 340);
+          }
+        }
+      }
+    }
+
+    // 3) 튕겨나가는 실패 침 물리 업데이트
+    if (deflectedPin) {
+      deflectedPin.x += deflectedPin.vx * dt;
+      deflectedPin.y += deflectedPin.vy * dt;
+      deflectedPin.vy += 900 * dt;
+      deflectedPin.rot += deflectedPin.vrot * dt;
+    }
+
+    // ==========================================
+    // 캔버스 그리기 시작
+    // ==========================================
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    // A) 왼쪽 하단 남은 침 개수 인디케이터 (세로 도트 스택)
+    const maxDisplay = Math.min(11, 5 + waveNum);
+    for (let i = 0; i < maxDisplay; i++) {
+      const dotY = h - 92 - i * 16;
+      const isAvail = i < needlesRemaining;
+      ctx.beginPath();
+      ctx.roundRect(18, dotY, 22, 9, 4);
+      ctx.fillStyle = isAvail ? (isVipWave ? '#00f3ff' : '#fbbf24') : 'rgba(255,255,255,0.12)';
+      ctx.fill();
+    }
+
+    // B) 회전판에 이미 꽂혀 있는 침들 그리기
+    const drawRadius = radius - wheelBump * 5;
+    stuckPins.forEach(p => {
+      const worldAng = wheelAngle + p.angle;
+      const cos = Math.cos(worldAng);
+      const sin = Math.sin(worldAng);
+
+      const x1 = cx + cos * (drawRadius - 4);
+      const y1 = cy + sin * (drawRadius - 4);
+      const x2 = cx + cos * (drawRadius + PIN_LENGTH);
+      const y2 = cy + sin * (drawRadius + PIN_LENGTH);
+
+      // 침 몸통
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = p.isPreset ? '#94a3b8' : '#fde047';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // 침 손잡이 구슬
+      ctx.beginPath();
+      ctx.arc(x2, y2, 6.5, 0, TWO_PI);
+      ctx.fillStyle = p.isPreset ? '#64748b' : (isVipWave ? '#00f3ff' : '#f59e0b');
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     });
 
-    let activeTarget = null;
-    let prescriptionQueue = [];
-    let currentStepIdx = 0;
-    let ringScale = 1.65;
-    let roundCount = 0;
+    // C) 중앙 약재판 코어
+    if (!isWaveTransition) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(wheelAngle);
 
-    const showNextAcupoint = () => {
-      if (activeTarget) activeTarget.remove();
+      // 외곽 네온 글로우
+      ctx.shadowColor = theme.ring;
+      ctx.shadowBlur = 22;
+      ctx.beginPath();
+      ctx.arc(0, 0, drawRadius, 0, TWO_PI);
+      ctx.fillStyle = theme.fill;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = theme.ring;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
 
-      const spot = prescriptionQueue[currentStepIdx];
-      const orderNum = currentStepIdx + 1;
-      const totalInRound = prescriptionQueue.length;
-      ringScale = 1.65;
+      // 내부 회전 기준선 (회전 속도와 방향을 직관적으로 인지하도록 돕는 문양)
+      ctx.beginPath();
+      ctx.arc(0, 0, drawRadius * 0.72, 0, TWO_PI);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([7, 7]);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-      acuBanner.innerHTML = `
-        📍 Prescription #${roundCount}: Point ${orderNum} / ${totalInRound} (${spot.name})<br/>
-        <span style="font-size:0.75rem; font-weight:normal;">황금 원이 겹칠 때 터치! 떠다니는 금침(🚫)을 피하세요!</span>
-      `;
-
-      const pt = document.createElement('div');
-      pt.className = 'acu-point';
-      pt.style.width = '50px';
-      pt.style.height = '50px';
-      pt.style.left = `calc(${spot.xPct}% - 25px)`;
-      pt.style.top = `calc(${spot.yPct}% - 25px)`;
-      pt.innerHTML = `
-        <div class="timing-ring" style="position:absolute; inset:-15px; border:2.5px solid #facc15; border-radius:50%; pointer-events:none;"></div>
-        <span style="font-size:1.1rem; font-weight:900; color:#fff;">${orderNum}</span>
-        <span class="pt-label">${spot.name}</span>
-      `;
-
-      pt.onpointerdown = (e) => {
-        e.stopPropagation();
-        const rect = diagram.getBoundingClientRect();
-        const stickX = (spot.xPct / 100) * rect.width;
-        const stickY = (spot.yPct / 100) * rect.height;
-
-        const isPerfect = ringScale >= 0.82 && ringScale <= 1.24;
-        combo++;
-        const gain = (isPerfect ? 190 : 120) + Math.min(100, combo * 15);
-        engine.totalScore += gain;
-        engine.updateHud(timeLeft, combo, true);
-
-        const needle = document.createElement('div');
-        needle.className = 'needle-stuck';
-        needle.style.left = stickX + 'px';
-        needle.style.top = stickY + 'px';
-        needle.innerText = '📍';
-        diagram.appendChild(needle);
-        setTimeout(() => needle.remove(), 900);
-
-        showFloatingText(diagram, Math.max(10, stickX - 30), Math.max(10, stickY - 28),
-          isPerfect ? `⚡ PERFECT! +${gain}` : `✨ +${gain}`, isPerfect ? '#facc15' : '#4ade80');
-
-        currentStepIdx++;
-        if (currentStepIdx < prescriptionQueue.length) {
-          showNextAcupoint();
-        } else {
-          const setBonus = totalInRound * 70;
-          engine.totalScore += setBonus;
-          engine.updateHud(timeLeft, combo, false);
-          showFloatingText(diagram, rect.width / 2 - 68, 16, `🔥 ${totalInRound}혈 처방 완료! +${setBonus}`, '#38bdf8');
-          startNewPrescriptionRound();
-        }
-      };
-
-      diagram.appendChild(pt);
-      activeTarget = pt;
-    };
-
-    const startNewPrescriptionRound = () => {
-      roundCount++;
-      const countOptions = [3, 4, 5];
-      const count = countOptions[(roundCount - 1) % countOptions.length];
-      prescriptionQueue = [...bodyAcupoints].sort(() => Math.random() - 0.5).slice(0, count);
-      currentStepIdx = 0;
-      showNextAcupoint();
-    };
-
-    engine.gameLoop = setInterval(() => {
-      if (activeTarget) {
-        ringScale -= 0.028;
-        if (ringScale < 0.7) ringScale = 1.65;
-        const ringEl = activeTarget.querySelector('.timing-ring');
-        if (ringEl) {
-          ringEl.style.transform = `scale(${ringScale})`;
-          ringEl.style.borderColor = (ringScale >= 0.82 && ringScale <= 1.24) ? '#4ade80' : '#facc15';
-        }
+      for (let k = 0; k < 4; k++) {
+        const markAng = (Math.PI / 2) * k;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(markAng) * (drawRadius * 0.52), Math.sin(markAng) * (drawRadius * 0.52));
+        ctx.lineTo(Math.cos(markAng) * (drawRadius * 0.88), Math.sin(markAng) * (drawRadius * 0.88));
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
       }
 
-      const maxW = diagram.clientWidth - 42;
-      const maxH = diagram.clientHeight - 42;
-      movingForbiddens.forEach((f) => {
-        f.x += f.vx;
-        f.y += f.vy;
-        if (f.x <= 6 || f.x >= maxW) f.vx *= -1;
-        if (f.y <= 6 || f.y >= maxH) f.vy *= -1;
-        f.el.style.left = f.x + 'px';
-        f.el.style.top = f.y + 'px';
-      });
-    }, 24);
+      ctx.restore();
 
-    diagram.onpointerdown = () => {
-      combo = 0;
-      engine.totalScore = Math.max(0, engine.totalScore - 50);
-      engine.updateHud(timeLeft, combo, false);
-      engine.triggerShake();
+      // 중앙 아이콘 & 남은 침 숫자
+      ctx.font = '30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(theme.icon, cx, cy - 11);
+
+      ctx.font = 'bold 20px "Black Han Sans", sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(`${needlesRemaining}`, cx, cy + 17);
+    }
+
+    // D) 발사 중인 침 또는 하단 대기 침 그리기
+    const drawReadyNeedle = (nx, ny) => {
+      ctx.save();
+      ctx.shadowColor = '#fbbf24';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(nx, ny);
+      ctx.lineTo(nx, ny + PIN_LENGTH);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // 침 끝 화살촉
+      ctx.beginPath();
+      ctx.moveTo(nx, ny - 6);
+      ctx.lineTo(nx - 5, ny + 6);
+      ctx.lineTo(nx + 5, ny + 6);
+      ctx.closePath();
+      ctx.fillStyle = '#00f3ff';
+      ctx.fill();
+
+      // 하단 손잡이
+      ctx.beginPath();
+      ctx.arc(nx, ny + PIN_LENGTH, 7.5, 0, TWO_PI);
+      ctx.fillStyle = isVipWave ? '#00f3ff' : '#f59e0b';
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
     };
 
-    startNewPrescriptionRound();
+    if (flyingPin && !isGameOverTransition) {
+      drawReadyNeedle(cx, flyingPin.y);
+    } else if (!isGameOverTransition && !isWaveTransition && needlesRemaining > 0) {
+      drawReadyNeedle(cx, h - 116);
+    }
+
+    // E) 튕겨나가는 실패 침 그리기
+    if (deflectedPin) {
+      ctx.save();
+      ctx.translate(deflectedPin.x, deflectedPin.y);
+      ctx.rotate(deflectedPin.rot);
+      ctx.beginPath();
+      ctx.moveTo(0, -25);
+      ctx.lineTo(0, 25);
+      ctx.strokeStyle = '#ff0055';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // F) 웨이브 클리어 폭발 파티클
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.alpha -= dt * 2.6;
+      if (pt.alpha <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.alpha);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, TWO_PI);
+      ctx.fillStyle = pt.color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+    rafId = requestAnimationFrame(renderLoop);
   };
 
-  startBrewPhase();
-  engine.timerInterval = setInterval(() => {
-    timeLeft--;
-    engine.updateHud(timeLeft, combo);
-    engine.updateCountdown(timeLeft);
-    if (timeLeft <= 0) engine.nextStageOrEnd();
-  }, 1000);
+  // ==========================================
+  // 8. 4.6초 오프닝 컷신 실행
+  // ==========================================
+  const beginGameplay = () => {
+    if (isGameActive || isStageEnded) return;
+    isGameActive = true;
+    cutsceneTimers.forEach(t => clearTimeout(t));
+    const cs = document.getElementById('s2-cutscene');
+    if (cs) cs.remove();
+
+    playSfx('stick', 3);
+    setupWave(1);
+    lastFrameTime = 0;
+    rafId = requestAnimationFrame(renderLoop);
+  };
+
+  const cutsceneEl = document.getElementById('s2-cutscene');
+  if (cutsceneEl) {
+    cutsceneEl.onpointerdown = (e) => {
+      e.stopPropagation();
+      beginGameplay();
+    };
+
+    cutsceneTimers.push(setTimeout(() => {
+      if (isGameActive || isStageEnded) return;
+      playSfx('fire');
+      if (navigator.vibrate) navigator.vibrate([50, 30, 80]);
+      const b1 = document.getElementById('s2-cs-beat1');
+      const b2 = document.getElementById('s2-cs-beat2');
+      if (b1) b1.classList.add('hidden');
+      if (b2) b2.classList.remove('hidden');
+    }, 2200));
+
+    cutsceneTimers.push(setTimeout(() => {
+      beginGameplay();
+    }, 4600));
+  } else {
+    beginGameplay();
+  }
 });
