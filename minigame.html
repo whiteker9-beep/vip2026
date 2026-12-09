@@ -678,6 +678,10 @@
       <i class="fas fa-forward"></i> <span data-ko="다음 스토리로 이동 ➔" data-en="NEXT CHAPTER ➔">다음 스토리로 이동 ➔</span>
     </button>
 
+    <button id="res-retry-btn" class="secondary-btn" style="margin-bottom:8px; border-color:rgba(0,243,255,0.45); color:#00f3ff;" onclick="retryCurrentStage()">
+      <i class="fas fa-rotate-right"></i> <span data-ko="이 스테이지 재시도 ↻" data-en="RETRY STAGE ↻">이 스테이지 재시도 ↻</span>
+    </button>
+
     <button class="secondary-btn" onclick="GameEngine.showIntro()">
       <span data-ko="로비로 돌아가기 (작전 중단)" data-en="RETURN TO LOBBY">로비로 돌아가기 (작전 중단)</span>
     </button>
@@ -773,16 +777,16 @@
       accentColor: "#ff7a00",
       guardian: "🍻 Jim (Somaek Master)",
       headline: {
-        ko: "Phase 4. 다단 폭탄주 도미노 — Jim (Somaek Master)",
-        en: "Phase 4. Rainbow Bomb Domino — Jim (Somaek Master)"
+        ko: "Phase 4. 황금비율 쏘맥 도미노 — Jim (Somaek Master)",
+        en: "Phase 4. Somaek Ratio Domino — Jim (Somaek Master)"
       },
       story: {
-        ko: "한약에 PX 보급까지 풀충전되어 에너지 200%가 된 Jim(Somaek Master)! 소주·콜라·복분자·석류 샷잔을 총동원해 4잔 도미노 폭탄주 파티를 선언했다!",
-        en: "Fully recharged to 200% by herbs and PX supplies, Jim (Somaek Master) brings out Soju, Cola, Bokbunja & Pomegranate shots for a multi-tier domino party!"
+        ko: "한약에 PX 보급까지 풀충전되어 에너지 200%가 된 Jim(Somaek Master)! 4잔마다 다른 황금비율 눈금을 정확히 채워 연쇄 회오리 도미노를 터뜨리는 폭탄주 파티를 선언했다!",
+        en: "Fully recharged to 200% by herbs and PX supplies, Jim (Somaek Master) challenges you to pour custom ratios into 4 mugs and trigger a tornado domino party!"
       },
       mission: {
-        ko: "👉 서바이벌 미션: 맥주잔 4개 위에 다단 샷잔을 정확히 쌓아 무지개 도미노 회오리를 터뜨려라!",
-        en: "👉 Survival Mission: Tap to stack multi-tier shots onto all 4 beer mugs to trigger a rainbow domino splash!"
+        ko: "👉 서바이벌 미션: 움직이는 병을 잔 위에서 꾹 눌러 따르고, 각 잔의 빛나는 눈금선에서 손을 떼 회오리 도미노를 터뜨려라!",
+        en: "👉 Survival Mission: Hold when the moving bottle passes each mug, release on its glowing line, and trigger a tornado domino!"
       }
     },
     5: {
@@ -1100,6 +1104,25 @@
     t.textContent = msg;
     t.classList.remove('hidden');
     setTimeout(() => t.classList.add('hidden'), 2800);
+  }
+
+  function retryCurrentStage() {
+    const engine = window.GameEngine || (typeof GameEngine !== 'undefined' ? GameEngine : null);
+    const stageNum = Number((engine && engine.currentStageNum) || syncedStageNum || 1);
+
+    if (stageNum === 5 && !window._phase5Verified && typeof openSecurityQuiz === 'function') {
+      openSecurityQuiz(() => {
+        window._phase5Verified = true;
+        if (engine && typeof engine.launchStage === 'function') {
+          engine.launchStage(5);
+        }
+      });
+      return;
+    }
+
+    if (engine && typeof engine.launchStage === 'function') {
+      engine.launchStage(stageNum);
+    }
   }
 </script>
 
