@@ -2,11 +2,9 @@ GameEngine.registerStage(5, {
   badge: "STAGE 5 · K-SECURITY (Gilles의 서울 바이러스 폭우 피하기)",
   title: "Cyber Rain Dodge: Survive the Hacker Barrage!",
   titleKo: "Gilles(Cyber Guardian)의 보안 사수전: 바이러스 폭우 피하기!",
-  descEn: "No time limit! While everyone is tipsy from Somaek, hackers are raining viruses down on Seoul!\nMove left and right to dodge every falling virus and lightning bolt. Skim close to threats for a GRAZE bonus—one direct hit ends the run!",
-  descKo: "시간 제한 없음! 모두가 소맥에 취한 사이, 해커들이 서울 서버에 바이러스 폭우를 쏟아붓고 있습니다!\n 좌우로 움직여 떨어지는 모든 바이러스와 번개를 피하세요! 아슬아슬하게 스쳐 피하면 GRAZE 보너스가 터지며, 한 번이라도 맞으면 즉시 종료됩니다!",
-  ruleEn: "No Time Limit · Move Mouse / Drag to Dodge · One Hit = Game Over!",
-  ruleKo: "시간 제한 없음 · 마우스 이동 / 드래그로 전부 피하기 · 한 번이라도 맞으면 종료!",
-  hint: "No timer! Move your mouse left & right to dodge all falling viruses!"
+  ruleEn: "Touch & Drag Left/Right to Dodge · One Hit = Game Over!",
+  ruleKo: "화면을 누른 채 좌우로 드래그해 피하기 · 한 번이라도 맞으면 종료!",
+  hint: "Touch and drag left & right on screen to dodge all falling viruses!"
 }, (engine) => {
   if (window._stage5Cleanup) window._stage5Cleanup();
   engine.clearLoops();

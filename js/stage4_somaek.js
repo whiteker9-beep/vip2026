@@ -1,11 +1,9 @@
 GameEngine.registerStage(4, {
   badge: "STAGE 4 · SOMAEK & MZ (Jim의 무빙 푸어링 쏘맥 도미노)",
   title: "Moving Bottle Pour: Catch & Fill Each Mug!",
-  titleKo: "Jim의 소맥 폭주: 움직이는 병을 잔 위에서 눌러 황금비율 채우기!",
-  descEn: "No time limit! As the bottle glides across 4 mugs, press and hold right above an unfilled mug to pour, then release at its glowing line!\nStart with Somaek (Soju + Beer), then master 3-layer rainbow bombs!",
-  descKo: "시간 제한 없음! 위에서 좌우로 움직이는 병이 잔 위에 왔을 때 꾹 눌러 따르고, 각 잔의 빛나는 눈금선에서 손을 떼세요!\n쏘맥(소주+맥주)으로 시작해 3층 무지개 폭탄주 도미노까지 완성하세요!",
-  ruleEn: "Catch Mug & Hold to Pour · Release on Line · Overflow = Game Over!",
-  ruleKo: "잔 위에서 꾹 눌러 따르기 · 눈금선에서 손 떼기 · 넘치면 게임 오버!",
+  titleKo: "Jim의 소맥 폭주: 술잔 황금비율 채우기!",
+  ruleEn: "Hold Over Mug to Pour Up to the Glowing Line!",
+  ruleKo: "잔 위에서 꾹 눌러 눈금선까지 따르기!",
   hint: "Wait for the bottle to pass over a mug, hold to pour, and release on the line!"
 }, (engine) => {
   if (window._stage4Cleanup) window._stage4Cleanup();

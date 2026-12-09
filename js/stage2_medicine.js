@@ -2,11 +2,9 @@ GameEngine.registerStage(2, {
   badge: "STAGE 2 · K-MEDICINE (Alexandre CFO의 황금 침술 서바이벌)",
   title: "Acupuncture Hit: Pierce the Spinning Herbal Core!",
   titleKo: "Alexandre의 한의원 대란: 빈틈에 황금 침 꽂기!",
-  descEn: "No time limit! Alexandre (Herbal Master) pulls out golden acupuncture needles!\nTap anywhere to fire needles into the spinning herbal core without hitting existing needles. Clear waves as the spin reverses and accelerates—one collision ends the run!",
-  descKo: "시간 제한 없음! Alexandre(Herbal Master)가 특급 황금 침술을 꺼내 들었습니다!\n화면 아무 곳이나 터치해 회전하는 약재판의 빈틈에 침을 꽂으세요! 웨이브가 올라갈수록 역회전과 급가속이 등장하며, 꽂힌 침끼리 부딪히면 즉시 종료됩니다!",
-  ruleEn: "No Time Limit · Tap to Shoot Needles · Avoid Stuck Needles!",
-  ruleKo: "시간 제한 없음 · 원터치 발사 · 꽂힌 침과 부딪히면 종료!",
-  hint: "No timer! Tap to shoot needles into empty gaps on the spinning wheel!"
+  ruleEn: "Tap to Shoot Needles · Avoid Stuck Needles!",
+  ruleKo: "화면 터치로 발사 · 꽂힌 침과 부딪히면 종료!",
+  hint: "Tap to shoot needles into empty gaps on the spinning wheel!"
 }, (engine) => {
   if (window._stage2Cleanup) window._stage2Cleanup();
   engine.clearLoops();

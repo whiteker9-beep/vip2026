@@ -2,11 +2,9 @@ GameEngine.registerStage(3, {
   badge: "STAGE 3 · ARMY & PX (James의 비밀 PX 무한 타워)",
   title: "PX Supply Stack: Build the Ultimate Ration Tower!",
   titleKo: "James의 비밀 PX 창고: 떨어질 때까지 무한 쌓기!",
-  descEn: "No time limit! James (PX Commander) unlocked the secret PX vault!\nTap anywhere to drop sliding PX supply boxes (🐌🍗🍓) cleanly onto the stack. One complete miss ends the run—chain 3+ PERFECTs to widen your box!",
-  descKo: "시간 제한 없음! James(PX Commander)가 비밀 PX 창고를 개방했습니다!\n좌우로 움직이는 PX 보급 박스를 터치해 한 번도 떨어뜨리지 않고 최대한 높이 쌓으세요! 3연속 PERFECT 달성 시 좁아진 박스가 다시 넓어집니다!",
-  ruleEn: "No Time Limit · One Miss = Game Over · 3+ PERFECTs Widen Box!",
-  ruleKo: "시간 제한 없음 · 한 번이라도 떨어지면 종료 · 3연속 PERFECT 시 박스 확장!",
-  hint: "No timer! Keep stacking until a box drops! Chain PERFECTs!"
+  ruleEn: "Tap to Stack Supplies High · Misaligned Edges Slice Off!",
+  ruleKo: "화면을 터치해 보급품 높이 쌓기 · 어긋나면 박스가 잘려 작아집니다!",
+  hint: "Line it up cleanly—any overhang slices off and shrinks your next box!"
 }, (engine) => {
   if (window._stage3Cleanup) window._stage3Cleanup();
   engine.clearLoops();

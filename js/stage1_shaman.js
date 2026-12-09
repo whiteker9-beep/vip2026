@@ -1,12 +1,10 @@
 GameEngine.registerStage(1, {
   badge: "STAGE 1 · K-SHAMANISM (영혼 결계 돌파 서바이벌)",
   title: "Spirit Ward Escape: Slap Talismans Through the Gaps!",
-  titleKo: "미영의 점집 대소동: 회전 결계 돌파 & 영혼 부적 봉인!",
-  descEn: "No time limit! Miyoung (Fortune Master) broke the forbidden seal—trapping escaped spirits inside the Grim Reaper's rotating talisman wards!\nTap anywhere when a ward's gap (and escaping ghost) aligns with the 12 o'clock thread to fire a Golden Talisman (🧧) and send them to the Grim Reaper (🎩)!",
-  descKo: "시간 제한 없음! 미영(Fortune Master)이 금지된 부적을 건드려 영혼들이 저승사자의 회전 결계 속으로 탈출했습니다!\n결계 고리의 빈틈(탈출 영혼 👻)이 12시 점선에 올 때 터치해 황금 부적(🧧)을 날려 봉인하고 저승사자(🎩) 명부로 압송하세요!",
-  ruleEn: "No Time Limit · Shoot Talismans (🧧) Into Gaps (👻) · Hit Ward Wall = Game Over!",
-  ruleKo: "시간 제한 없음 · 12시 빈틈 영혼(👻)에 부적(🧧) 명중 · 결계 벽 충돌 시 종료!",
-  hint: "No timer! Tap when the spirit in the ring gap aligns at 12 o'clock!"
+  titleKo: "미영의 점집 대소동: 회전 결계 돌파 & 영혼 봉인!",
+  ruleEn: "Tap When the Ward Gap Reaches 12 O'Clock!",
+  ruleKo: "12시 방향에 결계 빈틈이 생겼을 때 터치!",
+  hint: "Wait for the rotating ward gap to align at 12 o'clock, then tap!"
 }, (engine) => {
   if (window._stage1Cleanup) window._stage1Cleanup();
   engine.clearLoops();

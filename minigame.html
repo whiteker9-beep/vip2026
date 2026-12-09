@@ -10,14 +10,12 @@
   
   <style>
     :root {
-      --bg-main: #0a0a0c;      
-      --card-bg: rgba(15, 17, 26, 0.85);      
-      --card-border: rgba(0, 243, 255, 0.25);  
+      --bg-main: #090b10;      
+      --card-bg: #121520;      
       --neon-cyan: #00f3ff;
       --neon-red: #ff0055;
       --neon-purple: #b026ff;
       --neon-yellow: #ffeb3b;
-      --neon-orange: #ff7a00;
       --neon-green: #00ff66;
       --text-muted: #94a3b8;
       --text-bright: #f8fafc;
@@ -30,11 +28,7 @@
       margin: 0; padding: 0;
       font-family: 'Noto Sans KR', sans-serif;
       background-color: var(--bg-main);
-      background-image: 
-        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px),
-        radial-gradient(circle at 50% 0%, rgba(176, 38, 255, 0.18) 0%, transparent 60%);
-      background-size: 36px 36px, 36px 36px, 100% 100%;
+      background-image: radial-gradient(circle at 50% 0%, rgba(0, 243, 255, 0.08) 0%, transparent 65%);
       color: var(--text-bright);
       display: flex; justify-content: center; align-items: center;
       height: 100vh; height: 100dvh;
@@ -50,370 +44,288 @@
       border-right: 1px solid rgba(255,255,255,0.06);
     }
 
-    .screen { display: none; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding: 16px 15px; }
+    .screen { display: none; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding: 16px 16px; }
     .screen.active { display: flex; }
     .screen > * { flex-shrink: 0; }
 
-    #screen-intro.active {
-      padding-bottom: 14px;
-    }
-
-    #screen-intro:not(.active) ~ #intro-launch-bar {
-      display: none;
-    }
+    #screen-intro.active { padding-bottom: 16px; }
+    #screen-intro:not(.active) ~ #intro-launch-bar { display: none; }
 
     .sticky-launch-bar {
       flex-shrink: 0;
-      padding: 10px 15px 14px;
-      background: rgba(10, 10, 12, 0.96);
-      border-top: 1px solid rgba(0, 243, 255, 0.2);
+      padding: 12px 16px 16px;
+      background: rgba(9, 11, 16, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
       z-index: 90;
     }
+    .sticky-launch-bar .start-btn { margin-bottom: 0; }
 
-    .sticky-launch-bar .start-btn {
-      margin-bottom: 0;
-    }
-
+    /* 상단 헤더 */
     .header-row {
       display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 10px; margin-bottom: 12px;
-      border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+      padding-bottom: 12px; margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
     .brand-logo {
       font-family: 'Black Han Sans', sans-serif;
-      font-size: 1.25rem; letter-spacing: 1.2px;
-      display: flex; align-items: center; gap: 6px;
+      font-size: 1.3rem; letter-spacing: 1px;
+      display: flex; align-items: center; gap: 7px;
     }
     .live-dot {
       width: 8px; height: 8px; border-radius: 50%;
       background: var(--neon-green);
       box-shadow: 0 0 8px var(--neon-green);
-      animation: pulseDot 1.4s infinite;
     }
-    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-    .header-actions { display: flex; align-items: center; gap: 5px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
     .lang-btn {
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25);
-      color: #fff; font-family: monospace; font-size: 0.7rem; font-weight: 900;
-      padding: 5px 8px; border-radius: 999px; cursor: pointer;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; font-size: 0.78rem; font-weight: 900;
+      padding: 6px 10px; border-radius: 999px; cursor: pointer;
     }
     .rank-nav-btn {
       background: rgba(255, 235, 59, 0.12);
-      border: 1px solid rgba(255, 235, 59, 0.55);
+      border: 1px solid rgba(255, 235, 59, 0.45);
       color: var(--neon-yellow);
-      font-size: 0.72rem; font-weight: 900;
-      padding: 5px 9px; border-radius: 999px; cursor: pointer;
-      display: flex; align-items: center; gap: 4px;
-    }
-    .rank-nav-btn:active { transform: scale(0.96); }
-    .home-link {
-      text-decoration: none; color: var(--neon-cyan);
-      font-size: 0.72rem; font-weight: 900;
-      padding: 5px 9px; border-radius: 999px;
-      background: rgba(0, 243, 255, 0.08);
-      border: 1px solid rgba(0, 243, 255, 0.45);
-      display: flex; align-items: center; gap: 4px;
-    }
-
-    /* 상단 개인 결계 봉인율 게이지 */
-    .live-ops-card {
-      background: linear-gradient(135deg, rgba(255, 0, 85, 0.12) 0%, rgba(15, 17, 26, 0.92) 100%);
-      border: 1.5px solid rgba(255, 0, 85, 0.45);
-      border-radius: 14px; padding: 11px 13px; margin-bottom: 12px;
-      box-shadow: 0 0 18px rgba(255, 0, 85, 0.15);
-    }
-    .live-ops-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
-    .phase-pill {
-      background: var(--neon-red); color: #fff;
-      font-family: monospace; font-size: 0.68rem; font-weight: 900;
-      padding: 2px 8px; border-radius: 6px; letter-spacing: 0.5px;
-    }
-    .seal-meta { font-family: monospace; font-size: 0.72rem; color: var(--neon-green); font-weight: 900; }
-    .live-ops-title { font-size: 0.86rem; font-weight: 900; color: #fff; margin-bottom: 7px; }
-    .seal-bar-bg {
-      width: 100%; height: 8px; background: rgba(0,0,0,0.75);
-      border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
-    }
-    .seal-bar-fill {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple), var(--neon-green));
-      box-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
-      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    /* K-HUNTER 내 요원카드 (Agent ID Card) */
-    .agent-id-card {
-      position: relative;
-      flex-shrink: 0;
-      background: linear-gradient(135deg, rgba(13, 19, 38, 0.95) 0%, rgba(28, 14, 46, 0.92) 100%);
-      border: 1.5px solid rgba(0, 243, 255, 0.55);
-      border-radius: 16px;
-      padding: 12px 13px;
-      margin-bottom: 13px;
-      box-shadow: 0 0 22px rgba(0, 243, 255, 0.16), inset 0 0 18px rgba(176, 38, 255, 0.12);
-      overflow: hidden;
-    }
-    .agent-id-card::before {
-      content: '';
-      position: absolute; top: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-red), transparent);
-    }
-    .agent-card-header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 7px; margin-bottom: 10px;
-      border-bottom: 1px dashed rgba(0, 243, 255, 0.25);
-      font-family: monospace; font-size: 0.66rem; font-weight: 900;
-    }
-    .agent-card-agency {
-      color: var(--neon-cyan); letter-spacing: 0.8px;
+      font-size: 0.8rem; font-weight: 900;
+      padding: 6px 11px; border-radius: 999px; cursor: pointer;
       display: flex; align-items: center; gap: 5px;
     }
-    .agent-rank-badge {
-      background: rgba(0, 243, 255, 0.14);
-      border: 1px solid rgba(0, 243, 255, 0.5);
-      color: var(--neon-cyan);
-      padding: 1px 7px; border-radius: 999px;
+    .home-link {
+      text-decoration: none; color: #cbd5e1;
+      font-size: 0.8rem; font-weight: 900;
+      padding: 6px 11px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex; align-items: center; gap: 5px;
     }
-    .agent-card-body {
-      display: flex; align-items: center; gap: 12px;
+
+    /* 통합 요원 프로필 & 완주율 카드 (단일 메인 카드) */
+    .agent-id-card {
+      background: var(--card-bg);
+      border: 1.5px solid rgba(0, 243, 255, 0.35);
+      border-radius: 18px;
+      padding: 14px 15px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     }
-    .agent-avatar-col {
-      display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0;
+    .agent-card-top {
+      display: flex; align-items: center; gap: 13px;
+      margin-bottom: 12px;
     }
-    .agent-class-tag {
-      font-family: monospace; font-size: 0.62rem; font-weight: 900;
-      background: linear-gradient(90deg, var(--neon-red), var(--neon-purple));
-      color: #fff; padding: 1px 7px; border-radius: 999px;
-      letter-spacing: 0.5px;
-    }
-    .agent-info-col {
-      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px;
-    }
+    .agent-avatar-col { flex-shrink: 0; }
+    .agent-info-col { flex: 1; min-width: 0; }
     .agent-input-label {
       display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.68rem; font-weight: 900; color: #cbd5e1;
+      font-size: 0.8rem; font-weight: 800; color: #cbd5e1;
+      margin-bottom: 5px;
     }
-    .agent-input-wrap {
-      position: relative; display: flex; align-items: center;
-    }
+    .agent-input-wrap { position: relative; display: flex; align-items: center; }
     .agent-input-wrap input {
       width: 100%;
-      padding: 8px 30px 8px 10px;
-      border-radius: 9px;
-      border: 1.5px solid rgba(0, 243, 255, 0.45);
-      background: rgba(3, 6, 14, 0.85);
+      padding: 9px 32px 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(0, 243, 255, 0.5);
+      background: #07090e;
       color: #ffffff;
-      font-weight: 900; font-size: 0.95rem;
+      font-weight: 900; font-size: 1.02rem;
       outline: none;
       user-select: text; -webkit-user-select: text;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
     .agent-input-wrap input:focus {
       border-color: var(--neon-yellow);
-      box-shadow: 0 0 12px rgba(255, 235, 59, 0.35);
+      box-shadow: 0 0 10px rgba(255, 235, 59, 0.3);
     }
     .agent-input-wrap i {
-      position: absolute; right: 10px; color: var(--neon-cyan); font-size: 0.78rem; pointer-events: none;
+      position: absolute; right: 11px; color: var(--neon-cyan); font-size: 0.82rem; pointer-events: none;
     }
-    .agent-meta-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+
+    /* 카드 하단 통합 진행도 바 */
+    .agent-progress-box {
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 11px;
+      padding: 9px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .agent-dept {
-      font-family: monospace; font-size: 0.65rem; color: #94a3b8; font-weight: 700;
+    .agent-progress-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.78rem; font-weight: 800;
     }
-    .sector-pips {
-      display: flex; align-items: center; gap: 4px;
-    }
+    .seal-meta { color: var(--neon-green); }
+    .sector-pips { display: flex; align-items: center; gap: 4px; }
     .sector-pip {
-      width: 18px; height: 15px; border-radius: 4px;
-      font-family: monospace; font-size: 0.6rem; font-weight: 900;
+      width: 20px; height: 17px; border-radius: 5px;
+      font-family: monospace; font-size: 0.66rem; font-weight: 900;
       display: flex; align-items: center; justify-content: center;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.16);
       color: #64748b;
-      transition: all 0.25s ease;
     }
     .sector-pip.cleared {
-      background: rgba(0, 255, 102, 0.18);
-      border-color: var(--neon-green);
+      background: rgba(0, 255, 102, 0.2);
       color: var(--neon-green);
-      box-shadow: 0 0 8px rgba(0, 255, 102, 0.4);
+      border: 1px solid rgba(0, 255, 102, 0.5);
+    }
+    .seal-bar-bg {
+      width: 100%; height: 6px; background: rgba(255,255,255,0.08);
+      border-radius: 999px; overflow: hidden;
+    }
+    .seal-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+      transition: width 0.4s ease;
     }
 
+    /* 섹션 타이틀 */
     .section-label {
-      font-size: 0.72rem; font-weight: 900; color: var(--neon-cyan);
-      letter-spacing: 1px; margin-bottom: 8px;
-      display: flex; align-items: center; gap: 6px;
+      font-size: 0.86rem; font-weight: 900; color: #e2e8f0;
+      margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between;
     }
+    .section-sub-hint { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
 
-    /* 스테이지 리스트 & 인라인 아코디언 설명 카드 */
-    .stage-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+    /* 스테이지 리스트 (선택된 카드만 네온 강조, 나머지는 차분한 톤) */
+    .stage-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
     .stage-btn {
       display: flex; align-items: center; justify-content: space-between;
       background: var(--card-bg);
-      border: 1.5px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px; padding: 11px 13px; cursor: pointer;
-      transition: all 0.18s ease; position: relative; overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.09);
+      border-radius: 15px; padding: 13px 14px; cursor: pointer;
+      transition: all 0.2s ease; position: relative;
     }
     .stage-btn.selected {
-      border-color: var(--neon-cyan);
-      background: linear-gradient(135deg, rgba(0, 243, 255, 0.12) 0%, rgba(176, 38, 255, 0.12) 100%);
-      box-shadow: 0 0 14px rgba(0, 243, 255, 0.22);
+      border-color: var(--stage-color, var(--neon-cyan));
+      background: linear-gradient(135deg, var(--stage-bg-tint, rgba(0, 243, 255, 0.12)) 0%, #141927 100%);
+      box-shadow: 0 0 18px var(--stage-glow, rgba(0, 243, 255, 0.28)), inset 0 0 12px var(--stage-bg-tint, rgba(0, 243, 255, 0.08));
     }
     .stage-btn.expanded {
       border-bottom-left-radius: 0;
       border-bottom-right-radius: 0;
       border-bottom-color: rgba(255, 255, 255, 0.08);
     }
-    .stage-btn.selected::before {
-      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-      background: var(--neon-cyan);
-    }
-    .stage-icon { font-size: 1.75rem; margin-right: 11px; }
-    .stage-info { display: flex; flex-direction: column; flex: 1; text-align: left; }
-    .stage-title { font-size: 0.9rem; font-weight: 900; color: #fff; margin-bottom: 2px; }
-    .stage-sub { font-size: 0.7rem; color: var(--text-muted); }
-    .stage-best { font-size: 0.76rem; font-weight: 900; color: var(--neon-green); margin-left: 8px; text-align: right; }
+    .stage-icon { font-size: 1.85rem; margin-right: 12px; }
+    .stage-info { display: flex; flex-direction: column; flex: 1; text-align: left; min-width: 0; }
+    .stage-title { font-size: 0.98rem; font-weight: 900; color: #fff; margin-bottom: 3px; }
+    .stage-sub { font-size: 0.8rem; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stage-best { font-size: 0.82rem; font-weight: 900; color: var(--neon-green); margin-left: 8px; text-align: right; flex-shrink: 0; }
     .stage-toggle-chevron {
-      margin-left: 9px;
-      color: var(--text-muted);
-      font-size: 0.75rem;
-      transition: transform 0.22s ease, color 0.22s ease;
-      flex-shrink: 0;
+      margin-left: 10px; color: var(--text-muted); font-size: 0.8rem;
+      transition: transform 0.2s ease; flex-shrink: 0;
     }
-    .stage-btn.selected .stage-toggle-chevron { color: var(--neon-cyan); }
+    .stage-btn.selected .stage-toggle-chevron { color: var(--stage-color, var(--neon-cyan)); }
     .stage-btn.expanded .stage-toggle-chevron { transform: rotate(180deg); }
 
-    @keyframes accordionReveal {
-      from { opacity: 0; transform: translateY(-4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    /* 아코디언 상세 설명 (스토리만 깔끔하게 노출 + 리더 네온 테두리) */
     .stage-accordion-drawer {
-      background: rgba(9, 13, 24, 0.94);
-      border: 1.5px solid var(--neon-cyan);
+      background: #0d111a;
+      border: 1.5px solid var(--stage-color, var(--neon-cyan));
       border-top: none;
-      border-bottom-left-radius: 14px;
-      border-bottom-right-radius: 14px;
-      padding: 12px 13px;
-      display: flex; align-items: flex-start; gap: 11px;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
-      animation: accordionReveal 0.2s ease-out;
+      border-bottom-left-radius: 15px;
+      border-bottom-right-radius: 15px;
+      padding: 14px 15px;
+      display: flex; flex-direction: column; gap: 10px;
+      margin-top: -10px;
+      box-shadow: 0 8px 20px -4px var(--stage-glow, rgba(0, 243, 255, 0.22));
     }
-    .brief-content { flex: 1; min-width: 0; }
-    .brief-guardian {
-      font-size: 0.74rem; font-weight: 900; color: var(--neon-yellow);
-      margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    .brief-header-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
+    .brief-guardian-wrap { display: flex; align-items: center; gap: 10px; }
+    .brief-guardian-name { font-size: 0.96rem; font-weight: 900; color: var(--stage-color, var(--neon-yellow)); }
     .brief-story {
-      font-size: 0.77rem; color: #e2e8f0; line-height: 1.45; margin: 0 0 6px 0; word-break: keep-all;
+      font-size: 0.95rem; color: #f1f5f9; line-height: 1.58; margin: 0; word-break: keep-all;
     }
     .brief-mission {
-      font-size: 0.73rem; font-weight: 900; color: var(--neon-cyan); margin: 0; word-break: keep-all;
+      font-size: 0.9rem; font-weight: 800; color: #fde047; line-height: 1.45;
+      margin: 0; background: rgba(255, 255, 255, 0.05);
+      padding: 10px 12px; border-radius: 10px; word-break: keep-all;
     }
 
+    /* 메인 액션 버튼 */
     .start-btn {
       background: linear-gradient(135deg, var(--neon-red) 0%, var(--neon-purple) 100%);
-      color: #fff; border: 2px solid rgba(255, 255, 255, 0.35);
-      border-radius: 16px; padding: 14px;
-      font-size: 0.98rem; font-weight: 900; letter-spacing: 0.4px;
+      color: #fff; border: none;
+      border-radius: 15px; padding: 15px;
+      font-size: 1.05rem; font-weight: 900; letter-spacing: 0.3px;
       cursor: pointer; width: 100%;
-      box-shadow: 0 0 22px rgba(255, 0, 85, 0.55);
+      box-shadow: 0 4px 18px rgba(255, 0, 85, 0.4);
       margin-bottom: 12px;
       display: flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .start-btn:active { transform: scale(0.97); }
+    .start-btn:active { transform: scale(0.98); }
 
     .secondary-btn {
       background: rgba(255, 255, 255, 0.06);
-      color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 12px; padding: 11px;
-      font-size: 0.82rem; font-weight: 900; cursor: pointer; width: 100%;
+      color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 13px; padding: 13px;
+      font-size: 0.9rem; font-weight: 800; cursor: pointer; width: 100%;
     }
 
     /* 전용 랭킹 화면 스타일 */
     .my-rank-banner {
-      background: linear-gradient(135deg, rgba(0, 243, 255, 0.12) 0%, rgba(176, 38, 255, 0.14) 100%);
-      border: 1.5px solid rgba(0, 243, 255, 0.45);
-      border-radius: 14px; padding: 10px 12px; margin-bottom: 12px;
+      background: var(--card-bg);
+      border: 1.5px solid rgba(0, 243, 255, 0.4);
+      border-radius: 14px; padding: 11px 13px; margin-bottom: 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .my-rank-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .my-rank-name { font-size: 0.88rem; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .my-rank-sub { font-family: monospace; font-size: 0.68rem; color: var(--neon-cyan); font-weight: 700; }
-    .my-rank-pos {
-      text-align: right; flex-shrink: 0;
-      font-family: monospace; font-size: 0.78rem; font-weight: 900; color: var(--neon-yellow);
-    }
+    .my-rank-name { font-size: 0.95rem; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .my-rank-sub { font-size: 0.75rem; color: var(--neon-cyan); font-weight: 700; }
+    .my-rank-pos { text-align: right; flex-shrink: 0; font-size: 0.85rem; font-weight: 900; color: var(--neon-yellow); }
 
     .podium-grid {
       display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: 7px;
       align-items: end; margin-bottom: 12px; padding-top: 6px;
     }
     .podium-card {
-      background: rgba(15, 17, 26, 0.92);
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: var(--card-bg);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px; padding: 10px 6px; text-align: center;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
-    .podium-card.rank-1 {
-      border-color: #facc15;
-      background: linear-gradient(180deg, rgba(250, 204, 21, 0.18) 0%, rgba(15, 17, 26, 0.95) 100%);
-      box-shadow: 0 0 20px rgba(250, 204, 21, 0.25);
-      padding: 14px 6px;
-    }
-    .podium-card.rank-2 {
-      border-color: #cbd5e1;
-      background: linear-gradient(180deg, rgba(203, 213, 225, 0.12) 0%, rgba(15, 17, 26, 0.95) 100%);
-    }
-    .podium-card.rank-3 {
-      border-color: #d97706;
-      background: linear-gradient(180deg, rgba(217, 119, 6, 0.14) 0%, rgba(15, 17, 26, 0.95) 100%);
-    }
-    .podium-medal { font-size: 1.35rem; line-height: 1; margin-bottom: 4px; }
-    .podium-card.rank-1 .podium-medal { font-size: 1.65rem; }
-    .podium-nick {
-      width: 100%; font-size: 0.76rem; font-weight: 900; color: #fff;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px;
-    }
-    .podium-score { font-family: monospace; font-size: 0.75rem; font-weight: 900; color: var(--neon-green); }
-    .podium-card.rank-1 .podium-score { color: var(--neon-yellow); font-size: 0.84rem; }
+    .podium-card.rank-1 { border-color: #facc15; padding: 14px 6px; }
+    .podium-card.rank-2 { border-color: #cbd5e1; }
+    .podium-card.rank-3 { border-color: #d97706; }
+    .podium-medal { font-size: 1.4rem; line-height: 1; margin-bottom: 4px; }
+    .podium-nick { width: 100%; font-size: 0.8rem; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+    .podium-score { font-family: monospace; font-size: 0.8rem; font-weight: 900; color: var(--neon-green); }
 
     .rank-section {
       background: var(--card-bg);
-      border: 1.5px solid rgba(0, 243, 255, 0.3);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
       border-radius: 16px; padding: 14px; margin-bottom: 14px;
     }
     .rank-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .rank-title { font-family: 'Black Han Sans', sans-serif; font-size: 1rem; color: var(--neon-yellow); }
+    .rank-title { font-size: 0.98rem; font-weight: 900; color: var(--neon-yellow); }
     .refresh-btn {
-      background: rgba(0, 243, 255, 0.1); border: 1px solid rgba(0, 243, 255, 0.4);
-      color: var(--neon-cyan); font-size: 0.7rem; font-weight: 900;
-      padding: 4px 10px; border-radius: 999px; cursor: pointer;
+      background: rgba(0, 243, 255, 0.12); border: 1px solid rgba(0, 243, 255, 0.4);
+      color: var(--neon-cyan); font-size: 0.75rem; font-weight: 900;
+      padding: 5px 10px; border-radius: 999px; cursor: pointer;
     }
     .rank-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
     .rank-tab-btn {
-      background: rgba(0, 0, 0, 0.6); color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.5); color: var(--text-muted);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 7px 4px; border-radius: 8px;
-      font-size: 0.7rem; font-weight: 900; cursor: pointer;
+      padding: 8px 4px; border-radius: 8px;
+      font-size: 0.75rem; font-weight: 900; cursor: pointer;
     }
     .rank-tab-btn.active { background: var(--neon-cyan); color: #000; border-color: var(--neon-cyan); }
     
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th { text-align: left; color: var(--neon-cyan); font-family: monospace; padding: 0 6px 7px 6px; border-bottom: 1px solid rgba(0, 243, 255, 0.25); font-size: 0.72rem; }
-    td { padding: 9px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-weight: 700; color: var(--text-bright); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th { text-align: left; color: var(--neon-cyan); padding: 0 6px 8px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.15); font-size: 0.76rem; }
+    td { padding: 10px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-weight: 700; color: var(--text-bright); }
     tr.my-row td { background: rgba(0, 243, 255, 0.12); color: var(--neon-cyan); }
 
+    /* 인게임 상단바 & HUD */
     .ingame-topbar {
       display: flex; justify-content: space-between; align-items: center;
-      background: #050507; padding: 7px 14px;
-      border-bottom: 1px solid rgba(0, 243, 255, 0.2); z-index: 100;
+      background: #050507; padding: 8px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12); z-index: 100;
     }
     .abort-btn {
       background: rgba(255, 0, 85, 0.15); border: 1px solid var(--neon-red);
-      color: #ff80ab; padding: 4px 10px; border-radius: 8px;
-      font-size: 0.72rem; font-weight: 900; cursor: pointer;
+      color: #ff80ab; padding: 5px 11px; border-radius: 8px;
+      font-size: 0.78rem; font-weight: 900; cursor: pointer;
     }
     #hud {
       display: flex; justify-content: space-between; align-items: center;
@@ -421,8 +333,8 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.1); z-index: 100;
     }
     .hud-box { display: flex; flex-direction: column; }
-    .hud-label { font-family: monospace; font-size: 0.68rem; color: var(--text-muted); font-weight: 700; }
-    .hud-value { font-size: 1.5rem; font-weight: 900; line-height: 1.1; }
+    .hud-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 700; }
+    .hud-value { font-size: 1.55rem; font-weight: 900; line-height: 1.1; }
     #play-area { flex: 1; position: relative; overflow: hidden; touch-action: none; background: #000; }
     
     .float-score { position: absolute; font-size: 1.2rem; font-weight: 900; pointer-events: none; animation: floatUp 0.6s ease-out forwards; z-index: 150; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
@@ -437,7 +349,7 @@
     }
     #countdown-overlay {
       position: absolute; inset: 0; background: rgba(5, 5, 10, 0.85);
-      backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       font-family: 'Black Han Sans', sans-serif; font-size: 6.5rem; color: var(--neon-cyan); z-index: 300;
     }
     
@@ -445,43 +357,38 @@
     .shake { animation: shakeAnim 0.3s both; border: 2px solid var(--neon-red); }
     @keyframes shakeAnim { 20%, 80% { transform: translateX(3px); } 40%, 60% { transform: translateX(-3px); } }
 
+    /* 결과 화면 */
     .result-badge {
       display: inline-block; padding: 4px 12px; border-radius: 999px;
       border: 1px solid var(--neon-cyan); color: var(--neon-cyan);
-      font-family: monospace; font-size: 0.75rem; font-weight: 900;
+      font-size: 0.78rem; font-weight: 900;
       margin-bottom: 8px; background: rgba(0, 243, 255, 0.1);
     }
-    .result-title {
-      font-family: 'Black Han Sans', sans-serif; font-size: 2.2rem; margin: 0; color: #fff;
-      text-shadow: 2px 0 var(--neon-red), -2px 0 var(--neon-cyan);
-    }
+    .result-title { font-family: 'Black Han Sans', sans-serif; font-size: 2.1rem; margin: 0; color: #fff; }
     .story-bridge-card {
-      background: rgba(0, 243, 255, 0.08);
-      border: 1.5px solid rgba(0, 243, 255, 0.45);
-      border-radius: 14px; padding: 13px 14px; margin-bottom: 14px;
-      text-align: left; font-size: 0.82rem; color: #f1f5f9;
-      line-height: 1.5; white-space: pre-line; word-break: keep-all;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px; padding: 14px 15px; margin-bottom: 14px;
+      text-align: left; font-size: 0.92rem; color: #f1f5f9;
+      line-height: 1.55; white-space: pre-line; word-break: keep-all;
     }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88);
-      backdrop-filter: blur(4px); z-index: 500;
+      z-index: 500;
       display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-card {
-      background: #0d0f17; border: 2px solid var(--neon-cyan);
+      background: #121520; border: 2px solid var(--neon-cyan);
       border-radius: 18px; width: 100%; max-width: 360px; padding: 20px; text-align: center;
-      box-shadow: 0 0 30px rgba(0, 243, 255, 0.25);
     }
     .modal-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-    .modal-btn {
-      padding: 11px; border-radius: 10px; border: none; font-weight: 900; font-size: 0.85rem; cursor: pointer;
-    }
+    .modal-btn { padding: 12px; border-radius: 10px; border: none; font-weight: 900; font-size: 0.9rem; cursor: pointer; }
     #toast-msg {
       position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
       background: #050507; border: 1.5px solid var(--neon-green); color: var(--neon-green);
-      padding: 9px 16px; border-radius: 12px; font-size: 0.8rem; font-weight: 900;
-      z-index: 600; box-shadow: 0 0 20px rgba(0, 255, 102, 0.4); white-space: nowrap;
+      padding: 10px 16px; border-radius: 12px; font-size: 0.85rem; font-weight: 900;
+      z-index: 600; white-space: nowrap;
     }
   </style>
 </head>
@@ -491,7 +398,7 @@
 
 <div id="game-container">
   
-  <!-- 1. 로비 화면 (K-HUNTERS 작전 본부) -->
+  <!-- 1. 로비 화면 (심플 통합형) -->
   <div id="screen-intro" class="screen active">
     <div class="header-row">
       <div class="brand-logo">
@@ -509,140 +416,118 @@
       </div>
     </div>
 
-    <!-- 내 스테이지 완주율 기반 서울 결계 게이지 -->
-    <div class="live-ops-card">
-      <div class="live-ops-top">
-        <span class="phase-pill" id="live-phase-pill">STAGE 01 MISSION</span>
-        <span class="seal-meta" id="live-seal-text">SEOUL SEAL 0% (0/5)</span>
-      </div>
-      <div class="live-ops-title" id="live-phase-headline">Phase 1. 영혼 결계 탈출 — 미영 (Fortune Master)</div>
-      <div class="seal-bar-bg">
-        <div class="seal-bar-fill" id="live-seal-bar"></div>
-      </div>
-    </div>
-
-    <!-- 내 요원카드 (고정 K-HUNTER 캐릭터 + 코드네임 + 관문 진행 뱃지) -->
+    <!-- 통합 요원 프로필 & 진행률 카드 -->
     <div class="agent-id-card">
-      <div class="agent-card-header">
-        <span class="agent-card-agency">
-          <i class="fas fa-shield-halved"></i>
-          <span data-ko="K-HUNTER 공식 요원증" data-en="K-HUNTER AGENT PASS">K-HUNTER 공식 요원증</span>
-        </span>
-        <span class="agent-rank-badge" id="agent-rank-badge">RANK: ROOKIE</span>
-      </div>
-
-      <div class="agent-card-body">
+      <div class="agent-card-top">
         <div class="agent-avatar-col">
           <div id="agent-card-avatar"></div>
-          <span class="agent-class-tag">K-HUNTER</span>
         </div>
-
         <div class="agent-info-col">
           <div class="agent-input-label">
-            <span><i class="fas fa-id-badge" style="color:var(--neon-cyan);"></i> AGENT CODENAME</span>
-            <span style="color:#94a3b8; font-weight:700;" data-ko="터치해 입력" data-en="Tap to edit">터치해 입력</span>
+            <span data-ko="참가자 닉네임" data-en="AGENT CODENAME">참가자 닉네임</span>
+            <span id="agent-rank-badge" style="color:var(--neon-cyan); font-size:0.75rem;">ROOKIE</span>
           </div>
-
           <div class="agent-input-wrap">
-            <input type="text" id="nickname" placeholder="Ex: 병장지연" maxlength="14" />
+            <input type="text" id="nickname" placeholder="이름 또는 별명 입력" maxlength="14" />
             <i class="fas fa-pen"></i>
           </div>
+        </div>
+      </div>
 
-          <div class="agent-meta-row">
-            <span class="agent-dept">VEOLIA KR · 2026</span>
-            <div class="sector-pips" id="agent-sector-pips">
-              <span class="sector-pip" data-s="1">01</span>
-              <span class="sector-pip" data-s="2">02</span>
-              <span class="sector-pip" data-s="3">03</span>
-              <span class="sector-pip" data-s="4">04</span>
-              <span class="sector-pip" data-s="5">05</span>
-            </div>
+      <div class="agent-progress-box">
+        <div class="agent-progress-header">
+          <span class="seal-meta" id="live-seal-text">서울 결계 봉인율 0% (0/5)</span>
+          <div class="sector-pips" id="agent-sector-pips">
+            <span class="sector-pip" data-s="1">1</span>
+            <span class="sector-pip" data-s="2">2</span>
+            <span class="sector-pip" data-s="3">3</span>
+            <span class="sector-pip" data-s="4">4</span>
+            <span class="sector-pip" data-s="5">5</span>
           </div>
+        </div>
+        <div class="seal-bar-bg">
+          <div class="seal-bar-fill" id="live-seal-bar"></div>
         </div>
       </div>
     </div>
 
-    <!-- 스테이지 선택 (클릭 시 바로 아래 아코디언 설명 토글) -->
+    <!-- 스테이지 선택 목록 -->
     <div class="section-label">
-      <i class="fas fa-crosshairs"></i> <span data-ko="START SECTOR" data-en="START SECTOR">START SECTOR</span>
+      <span data-ko="미션 선택 (터치하여 스토리 보기)" data-en="SELECT MISSION">미션 선택 (터치하여 스토리 보기)</span>
     </div>
     <div class="stage-list" id="stage-list"></div>
   </div>
 
-  <!-- #screen-intro 바깥, #game-container 하단에 완전 고정 -->
+  <!-- 하단 고정 시작 버튼 -->
   <div id="intro-launch-bar" class="sticky-launch-bar">
     <button id="mission-launch-btn" class="start-btn" onclick="handleMissionLaunch()">
-      <i class="fas fa-bolt"></i>
+      <i class="fas fa-play"></i>
       <span id="mission-launch-label">STAGE 01 작전 시작</span>
     </button>
   </div>
 
-  <!-- 2. 전용 실시간 랭킹 화면 (#screen-ranking) -->
+  <!-- 2. 전용 실시간 랭킹 화면 -->
   <div id="screen-ranking" class="screen">
     <div class="header-row">
       <div class="brand-logo">
         <span style="color:var(--neon-yellow);">🏆</span>
-        <span><span style="color:var(--neon-cyan);">HALL OF</span> <span style="color:var(--neon-yellow);">FAME</span></span>
+        <span>명예의 전당</span>
       </div>
       <div class="header-actions">
-        <button onclick="GameEngine.loadRankings(GameEngine.currentRankTab)" class="refresh-btn">SYNC ↻</button>
+        <button onclick="GameEngine.loadRankings(GameEngine.currentRankTab)" class="refresh-btn">새로고침 ↻</button>
         <button onclick="GameEngine.showIntro()" class="home-link" style="cursor:pointer;">
-          <i class="fas fa-arrow-left"></i> <span data-ko="작전 본부" data-en="LOBBY">작전 본부</span>
+          <i class="fas fa-arrow-left"></i> <span data-ko="돌아가기" data-en="BACK">돌아가기</span>
         </button>
       </div>
     </div>
 
-    <!-- 내 요원 랭킹 요약 배너 -->
     <div class="my-rank-banner">
       <div class="my-rank-left">
         <div id="rank-screen-avatar"></div>
         <div style="min-width:0;">
           <div class="my-rank-name" id="rank-screen-nick">AGENT</div>
-          <div class="my-rank-sub" id="rank-screen-seal">SEAL 0% (0/5 SECTORS)</div>
+          <div class="my-rank-sub" id="rank-screen-seal">완주 0/5 스테이지</div>
         </div>
       </div>
-      <div class="my-rank-pos" id="rank-screen-mypos">TOP 10 CHECK</div>
+      <div class="my-rank-pos" id="rank-screen-mypos">순위 확인</div>
     </div>
 
-    <!-- 카테고리 탭 -->
     <div class="rank-tabs">
-      <button class="rank-tab-btn active" data-tab="total" onclick="GameEngine.switchRankTab('total', this)">👑 TOTAL</button>
-      <button class="rank-tab-btn" data-tab="stage1" onclick="GameEngine.switchRankTab('stage1', this)">01. WARD</button>
-      <button class="rank-tab-btn" data-tab="stage2" onclick="GameEngine.switchRankTab('stage2', this)">02. NEEDLE</button>
-      <button class="rank-tab-btn" data-tab="stage3" onclick="GameEngine.switchRankTab('stage3', this)">03. PX STACK</button>
-      <button class="rank-tab-btn" data-tab="stage4" onclick="GameEngine.switchRankTab('stage4', this)">04. SOMAEK</button>
-      <button class="rank-tab-btn" data-tab="stage5" onclick="GameEngine.switchRankTab('stage5', this)">05. DODGE</button>
+      <button class="rank-tab-btn active" data-tab="total" onclick="GameEngine.switchRankTab('total', this)">👑 전체 합산</button>
+      <button class="rank-tab-btn" data-tab="stage1" onclick="GameEngine.switchRankTab('stage1', this)">01. 영혼결계</button>
+      <button class="rank-tab-btn" data-tab="stage2" onclick="GameEngine.switchRankTab('stage2', this)">02. 황금침술</button>
+      <button class="rank-tab-btn" data-tab="stage3" onclick="GameEngine.switchRankTab('stage3', this)">03. PX쌓기</button>
+      <button class="rank-tab-btn" data-tab="stage4" onclick="GameEngine.switchRankTab('stage4', this)">04. 쏘맥도미노</button>
+      <button class="rank-tab-btn" data-tab="stage5" onclick="GameEngine.switchRankTab('stage5', this)">05. 바이러스방어</button>
     </div>
 
-    <!-- TOP 3 네온 포디움 -->
     <div id="rank-podium-grid" class="podium-grid"></div>
 
-    <!-- 4~10위 순위 테이블 -->
     <div class="rank-section">
       <div class="rank-header">
-        <div class="rank-title" id="rank-board-subtitle">👑 OVERALL TOP 10 AGENTS</div>
+        <div class="rank-title" id="rank-board-subtitle">👑 종합 TOP 10 요원</div>
       </div>
       <table>
-        <thead><tr><th>RANK</th><th>AGENT</th><th style="text-align:right;">SCORE</th></tr></thead>
+        <thead><tr><th>순위</th><th>닉네임</th><th style="text-align:right;">점수</th></tr></thead>
         <tbody id="lobby-rank-body">
-          <tr><td colspan="3" style="text-align:center; padding:20px 0; color:#64748b;">Syncing leaderboard...</td></tr>
+          <tr><td colspan="3" style="text-align:center; padding:20px 0; color:#64748b;">순위 불러오는 중...</td></tr>
         </tbody>
       </table>
     </div>
 
     <button class="start-btn" onclick="GameEngine.showIntro()">
-      <i class="fas fa-gamepad"></i> <span data-ko="작전 본부로 돌아가기" data-en="BACK TO MISSION CONSOLE">작전 본부로 돌아가기</span>
+      <span data-ko="게임 목록으로 돌아가기" data-en="BACK TO LOBBY">게임 목록으로 돌아가기</span>
     </button>
   </div>
 
   <!-- 3. 인게임 화면 -->
   <div id="screen-game" class="screen" style="padding:0;">
     <div class="ingame-topbar">
-      <span id="ingame-stage-progress" style="font-family:monospace; font-size:0.75rem; font-weight:900; color:var(--neon-cyan);">
-        CHAPTER 01 / 05
+      <span id="ingame-stage-progress" style="font-size:0.8rem; font-weight:900; color:var(--neon-cyan);">
+        STAGE 01 / 05
       </span>
       <button onclick="GameEngine.showIntro()" class="abort-btn">
-        <span data-ko="작전 중단 ✖" data-en="ABORT ✖">작전 중단 ✖</span>
+        <span data-ko="나가기 ✖" data-en="EXIT ✖">나가기 ✖</span>
       </button>
     </div>
     <div id="hud">
@@ -658,22 +543,20 @@
   <!-- 4. 결과 & 다음 스토리 전환 화면 -->
   <div id="screen-result" class="screen" style="justify-content:center;">
     <div style="text-align:center; margin-bottom:14px;">
-      <div id="res-badge-text" class="result-badge">SECTOR 01 / 05 RECORDED</div>
+      <div id="res-badge-text" class="result-badge">STAGE 01 / 05 완료</div>
       <h1 id="res-main-title" class="result-title">STAGE 01 RECORD!</h1>
-      <div id="res-stage-name" style="color:var(--text-muted); font-size:0.9rem; margin-top:5px; font-weight:700;">Stage Name</div>
+      <div id="res-stage-name" style="color:var(--text-muted); font-size:0.95rem; margin-top:5px; font-weight:700;">Stage Name</div>
     </div>
 
-    <div class="rank-section" style="text-align:center; padding:20px 12px; border-color:var(--neon-purple); margin-bottom:12px;">
-      <div style="font-family:monospace; font-size:0.78rem; color:var(--neon-cyan); letter-spacing:1px;">STAGE SCORE</div>
-      <div id="res-score" style="font-size:3.6rem; font-weight:900; color:var(--neon-green); margin:6px 0; line-height:1; text-shadow:0 0 20px rgba(0,255,102,0.45);">0</div>
-      <div id="res-campaign-score" style="font-family:monospace; font-size:0.78rem; color:#e879f9; font-weight:900; margin-bottom:6px;">연속 작전 누적 총점: 0점</div>
-      <div id="save-status" style="font-size:0.8rem; color:var(--neon-yellow); font-weight:bold;">Transmitting record to HQ...</div>
+    <div class="rank-section" style="text-align:center; padding:20px 14px; border-color:var(--neon-purple); margin-bottom:14px;">
+      <div style="font-size:0.82rem; color:var(--neon-cyan); font-weight:800;">획득 점수</div>
+      <div id="res-score" style="font-size:3.6rem; font-weight:900; color:var(--neon-green); margin:6px 0; line-height:1;">0</div>
+      <div id="res-campaign-score" style="font-size:0.85rem; color:#e879f9; font-weight:900; margin-bottom:10px;">연속 작전 누적 총점: 0점</div>
+      <div id="save-status" style="font-size:0.9rem; font-weight:900; padding:10px 12px; border-radius:12px;">본부 서버에 기록 저장 중...</div>
     </div>
 
-    <!-- 다음 단계로 이어지는 스토리 브릿지 -->
     <div id="story-bridge-text" class="story-bridge-card"></div>
 
-    <!-- 다음 스토리 단계 진행 버튼 -->
     <button id="res-next-btn" class="start-btn" onclick="GameEngine.proceedToNextStage()">
       <i class="fas fa-forward"></i> <span data-ko="다음 스토리로 이동 ➔" data-en="NEXT CHAPTER ➔">다음 스토리로 이동 ➔</span>
     </button>
@@ -682,19 +565,19 @@
       <i class="fas fa-rotate-right"></i> <span data-ko="이 스테이지 재시도 ↻" data-en="RETRY STAGE ↻">이 스테이지 재시도 ↻</span>
     </button>
 
-    <button class="secondary-btn" onclick="GameEngine.showIntro()">
-      <span data-ko="로비로 돌아가기 (작전 중단)" data-en="RETURN TO LOBBY">로비로 돌아가기 (작전 중단)</span>
+    <button id="res-lobby-btn" class="secondary-btn" onclick="GameEngine.showIntro()">
+      <span data-ko="로비로 돌아가기" data-en="RETURN TO LOBBY">로비로 돌아가기</span>
     </button>
   </div>
 
 </div>
 
-<!-- Phase 5 임직원 보안 인증 (랜덤 퀴즈) -->
+<!-- Phase 5 임직원 보안 인증 퀴즈 -->
 <div id="security-quiz-modal" class="modal-backdrop hidden">
   <div class="modal-card" style="border-color: var(--neon-red);">
-    <div style="color:var(--neon-red); font-family:monospace; font-size:0.75rem; font-weight:900; margin-bottom:4px;">🚨 SECURITY BREACH CHECK</div>
-    <h3 style="margin:0 0 8px 0; color:#fff; font-size:1.1rem; font-weight:900;" data-ko="임직원 본인 인증 후 Stage 5 진입!" data-en="Verify Veolia Identity to Enter Stage 5!">임직원 본인 인증 후 Stage 5 진입!</h3>
-    <p id="quiz-question-text" style="font-size:0.86rem; color:var(--neon-yellow); font-weight:700; line-height:1.45; margin:10px 0 14px 0;"></p>
+    <div style="color:var(--neon-red); font-size:0.78rem; font-weight:900; margin-bottom:4px;">🚨 임직원 본인 인증</div>
+    <h3 style="margin:0 0 8px 0; color:#fff; font-size:1.15rem; font-weight:900;" data-ko="퀴즈를 맞히고 Stage 5 진입!" data-en="Verify Veolia Identity to Enter Stage 5!">퀴즈를 맞히고 Stage 5 진입!</h3>
+    <p id="quiz-question-text" style="font-size:0.92rem; color:var(--neon-yellow); font-weight:700; line-height:1.5; margin:10px 0 16px 0;"></p>
     <div class="modal-btn-grid">
       <button id="quiz-opt-a" onclick="answerSecurityQuiz(0)" class="modal-btn" style="background:rgba(0,243,255,0.15); border:1px solid var(--neon-cyan); color:#fff;"></button>
       <button id="quiz-opt-b" onclick="answerSecurityQuiz(1)" class="modal-btn" style="background:rgba(176,38,255,0.2); border:1px solid var(--neon-purple); color:#fff;"></button>
@@ -718,109 +601,66 @@
   });
 </script>
 
-<!-- 5대 서바이벌 스토리 브리핑 & 보안 퀴즈 컨트롤러 (minigame.js 수정 없이 DOM 동기화) -->
 <script>
   const STAGE_BRIEFINGS = {
     1: {
       avatarKey: "miyoung",
-      accentColor: "#e879f9",
+      accentColor: "#e879f9", // 미영: 네온 퍼플/핑크
+      glowColor: "rgba(232, 121, 249, 0.35)",
+      tintColor: "rgba(232, 121, 249, 0.12)",
       guardian: "🔮 미영 / Miyoung (Fortune Master)",
-      headline: {
-        ko: "Phase 1. 영혼 결계 탈출 — 미영 (Fortune Master)",
-        en: "Phase 1. Spirit Ward Escape — Miyoung (Fortune Master)"
-      },
       story: {
-        ko: "2027년 Veolia Korea 대박을 기원하며 신년 운세를 보러 간 미영(Fortune Master). 금지된 부적을 건드려 저승사자가 깨어나고 영혼들이 회전 결계 속으로 탈출했다!",
-        en: "Wishing for a mega 2027 for Veolia Korea, Miyoung (Fortune Master) touched a forbidden talisman—awakening the Grim Reaper and trapping spirits inside rotating wards!"
-      },
-      mission: {
-        ko: "👉 서바이벌 미션: 결계 고리의 빈틈(👻)이 12시 점선에 올 때 터치해 황금 부적(🧧)을 날려 봉인하라! (벽 충돌 시 종료)",
-        en: "👉 Survival Mission: Tap when a ring's ghost gap aligns at 12 o'clock to fire Golden Talismans (🧧)!"
+        ko: "2027년 대박을 빌러 간 미영이 점집에서 금지된 부적을 건드려 저승사자와 영혼들이 깨어났다!",
+        en: "Wishing for a mega 2027, Miyoung touched a forbidden talisman—awakening the Grim Reaper and releasing spirits into rotating wards!"
       }
     },
     2: {
       avatarKey: "alex",
-      accentColor: "#34d399",
+      accentColor: "#34d399", // Alexandre: 네온 에메랄드 그린
+      glowColor: "rgba(52, 211, 153, 0.35)",
+      tintColor: "rgba(52, 211, 153, 0.12)",
       guardian: "🌿 Alexandre (Herbal Master)",
-      headline: {
-        ko: "Phase 2. 황금 침술 서바이벌 — Alexandre (Herbal Master)",
-        en: "Phase 2. Golden Acupuncture — Alexandre (Herbal Master)"
-      },
       story: {
-        ko: "영혼 소동으로 기 빨린 손님이 몰려 한의원 약재가 싹 동나버렸다! 한국 문화 열정맨 Alexandre(Herbal Master)가 특급 황금 침술을 꺼내 들었다!",
-        en: "Spirit chaos drained everyone and wiped out the clinic's herbs! Passionate K-culture explorer Alexandre (Herbal Master) pulls out golden acupuncture needles!"
-      },
-      mission: {
-        ko: "👉 서바이벌 미션: 화면을 터치해 회전하는 약재판 빈틈에 황금 침(📍)을 꽂아라! (꽂힌 침과 충돌 시 종료)",
-        en: "👉 Survival Mission: Tap anywhere to pierce open gaps on the spinning herbal core without hitting existing needles!"
+        ko: "영혼 소동으로 기력이 떨어진 직원들을 위해 Alexandre가 특급 황금 침술 치료를 꺼내 들었다!",
+        en: "With everyone drained from the spirit chaos, Alexandre pulls out golden acupuncture needles to restore their energy!"
       }
     },
     3: {
       avatarKey: "james",
-      accentColor: "#fbbf24",
+      accentColor: "#fbbf24", // James: 네온 앰버 골드
+      glowColor: "rgba(251, 191, 36, 0.35)",
+      tintColor: "rgba(251, 191, 36, 0.12)",
       guardian: "🪖 James (PX Commander)",
-      headline: {
-        ko: "Phase 3. 비밀 PX 무한 타워 — James (PX Commander)",
-        en: "Phase 3. Secret PX Stack — James (PX Commander)"
-      },
       story: {
-        ko: "한방 치료로 체력을 회복한 직원들을 위해 James(PX Commander)가 비밀 PX 창고를 개방했다! 달팽이크림부터 슈넬치킨까지 하늘 높이 끝없이 쌓아 올려라!",
-        en: "To reward everyone after the herbal recovery, James (PX Commander) unlocks the secret PX vault! Stack snail cream and rations sky-high!"
-      },
-      mission: {
-        ko: "👉 서바이벌 미션: 좌우로 움직이는 PX 보급 박스를 터치해 한 번도 떨어뜨리지 않고 최대한 높이 쌓아라!",
-        en: "👉 Survival Mission: Tap anywhere to drop sliding PX supply boxes cleanly—one complete miss ends the run!"
+        ko: "체력을 회복한 직원들을 위해 James가 비밀 PX 창고를 열었다! 서울을 구할 보급품을 하늘 높이 쌓아라!",
+        en: "With energy restored, James unlocks the secret PX vault! Stack supplies sky-high to fuel the mission for Seoul!"
       }
     },
     4: {
       avatarKey: "jim",
-      accentColor: "#ff7a00",
+      accentColor: "#ff7a00", // Jim: 네온 오렌지
+      glowColor: "rgba(255, 122, 0, 0.38)",
+      tintColor: "rgba(255, 122, 0, 0.13)",
       guardian: "🍻 Jim (Somaek Master)",
-      headline: {
-        ko: "Phase 4. 황금비율 쏘맥 도미노 — Jim (Somaek Master)",
-        en: "Phase 4. Somaek Ratio Domino — Jim (Somaek Master)"
-      },
       story: {
-        ko: "한약에 PX 보급까지 풀충전되어 에너지 200%가 된 Jim(Somaek Master)! 4잔마다 다른 황금비율 눈금을 정확히 채워 연쇄 회오리 도미노를 터뜨리는 폭탄주 파티를 선언했다!",
-        en: "Fully recharged to 200% by herbs and PX supplies, Jim (Somaek Master) challenges you to pour custom ratios into 4 mugs and trigger a tornado domino party!"
-      },
-      mission: {
-        ko: "👉 서바이벌 미션: 움직이는 병을 잔 위에서 꾹 눌러 따르고, 각 잔의 빛나는 눈금선에서 손을 떼 회오리 도미노를 터뜨려라!",
-        en: "👉 Survival Mission: Hold when the moving bottle passes each mug, release on its glowing line, and trigger a tornado domino!"
+        ko: "에너지 200% 풀충전된 Jim이 황금비율 쏘맥 파티를 열었다! 4잔마다 다른 눈금을 채워 회오리를 터뜨려라!",
+        en: "Recharged to 200%, Jim hosts a custom-ratio Somaek party! Fill each mug to its glowing line to trigger a tornado domino!"
       }
     },
     5: {
       avatarKey: "gilles",
-      accentColor: "#38bdf8",
-      guardian: "🛡️ Gilles (for Cyber Guardian Jean-Marc)",
-      headline: {
-        ko: "Phase 5. 서울 바이러스 폭우 방어 — Gilles",
-        en: "Phase 5. Cyber Rain Dodge — Gilles"
-      },
+      accentColor: "#38bdf8", // Gilles: 네온 스카이 블루
+      glowColor: "rgba(56, 189, 248, 0.35)",
+      tintColor: "rgba(56, 189, 248, 0.12)",
+      guardian: "🛡️ Gilles (Cyber Guardian)",
       story: {
-        ko: "모두가 Jim의 소맥에 취한 사이, Cyber Guardian Jean-Marc의 빈자리를 지키던 절친 Gilles의 방화벽 위로 해커들의 바이러스 폭우가 쏟아진다!",
-        en: "While everyone is tipsy from Jim's Somaek, hackers rain viruses down on the firewall guarded by Gilles (covering for his bestie, Cyber Guardian Jean-Mar)!"
-      },
-      mission: {
-        ko: "👉 서바이벌 미션: 마우스를 움직이거나 좌우로 드래그해 쏟아지는 바이러스와 번개를 끝까지 피해 서울을 사수하라!",
-        en: "👉 Survival Mission: Move your mouse or drag left & right to dodge every falling virus and lightning bolt!"
+        ko: "모두가 축배에 취한 사이, Jean-Marc의 빈자리를 지키던 Gilles의 방화벽 위로 바이러스 폭우가 쏟아진다!",
+        en: "While everyone celebrates, hackers rain viruses down on the firewall guarded by Gilles in place of Jean-Marc!"
       }
     }
   };
 
   const SECURITY_QUIZZES = [
-    {
-      ko: "Q. 올해 베올리아 동료들과 무려 '17박'의 대장정(탄탄탄 여행)을 다녀온 전설의 트래블 헌터는?",
-      en: "Q. Who is the legendary Travel Hunter who went on an epic 17-night 'Tan-Tan-Tan' trip with Veolia colleagues this year?",
-      options: ["박건중 (Gunjoong Park)", "박진세 (Jinse Park)"],
-      answer: 0
-    },
-    {
-      ko: "Q. '남편 몬스터' 포획에 성공하며 솔로 생활을 청산하는 12월 26일의 신부는?",
-      en: "Q. Who successfully captured the 'Husband Monster' to end her solo days as a bride on December 26?",
-      options: ["홍연주 (Yeonju Hong)", "김세연 (Seyeun Kim)"],
-      answer: 1
-    },
     {
       ko: "Q. '금지된 사주 문서'를 해독해 동료들의 운명을 꿰뚫어 보는 사주 헌터는?",
       en: "Q. Which Saju Hunter deciphers the 'Forbidden Saju Scroll' to see right through colleagues' destinies?",
@@ -838,6 +678,18 @@
       en: "Q. Which elite office club completed a top-secret 2-day mission (MT) last November to build ultimate teamwork?",
       options: ["두루두루 (Duruduru)", "욜로 (YOLO)"],
       answer: 0
+    },
+    {
+      ko: "Q. 올해 베올리아 동료들과 무려 '17박'의 대장정(탄탄탄 여행)을 다녀온 전설의 트래블 헌터는?",
+      en: "Q. Who is the legendary Travel Hunter who went on an epic 17-night 'Tan-Tan-Tan' trip with Veolia colleagues this year?",
+      options: ["박건중 (Gunjoong Park)", "박진세 (Jinse Park)"],
+      answer: 0
+    },
+    {
+      ko: "Q. '남편 몬스터' 포획에 성공하며 솔로 생활을 청산하는 12월 26일의 신부는?",
+      en: "Q. Who successfully captured the 'Husband Monster' to end her solo days as a bride on December 26?",
+      options: ["홍연주 (Yeonju Hong)", "김세연 (Seyeun Kim)"],
+      answer: 1
     },
     {
       ko: "Q. 사내 요가 동아리 '요기요'를 이끌며 동료들의 심신과 영혼의 균형을 잡아주는 요가 마스터는?",
@@ -911,49 +763,26 @@
 
     const bar = document.getElementById('live-seal-bar');
     const txt = document.getElementById('live-seal-text');
-    const pill = document.getElementById('live-phase-pill');
-    const headline = document.getElementById('live-phase-headline');
 
     if (bar) bar.style.width = `${pct}%`;
     if (txt) {
       if (count >= 5) {
-        txt.textContent = consoleLang === 'ko' ? '🎉 SEOUL SEAL 100% (5/5 완주!)' : '🎉 SEOUL SEAL 100% (5/5 DONE!)';
+        txt.textContent = consoleLang === 'ko' ? '🎉 서울 결계 100% 완주!' : '🎉 SEOUL SEAL 100% COMPLETE!';
         txt.style.color = '#ffeb3b';
       } else {
         txt.textContent = consoleLang === 'ko'
-          ? `내 결계 봉인율 ${pct}% (${count}/5 관문)`
-          : `MY SEAL ${pct}% (${count}/5 SECTORS)`;
+          ? `서울 결계 봉인율 ${pct}% (${count}/5)`
+          : `SEOUL SEAL ${pct}% (${count}/5)`;
         txt.style.color = '#00ff66';
-      }
-    }
-
-    const nextStage = [1, 2, 3, 4, 5].find(n => !cleared.includes(n)) || 5;
-    if (pill) {
-      if (count >= 5) {
-        pill.textContent = 'ALL 5 CLEARED';
-        pill.style.background = '#00c853';
-      } else {
-        pill.textContent = `NEXT: STAGE 0${nextStage}`;
-        pill.style.background = '#ff0055';
-      }
-    }
-    if (headline) {
-      if (count >= 5) {
-        headline.textContent = consoleLang === 'ko'
-          ? '🏆 전 관문 봉인 완료! 진정한 K-HUNTER 마스터!'
-          : '🏆 ALL SECTORS SEALED! TRUE K-HUNTER MASTER!';
-      } else {
-        const info = STAGE_BRIEFINGS[nextStage] || STAGE_BRIEFINGS[1];
-        headline.textContent = info.headline[consoleLang];
       }
     }
 
     const rankBadge = document.getElementById('agent-rank-badge');
     if (rankBadge) {
-      if (count === 0) rankBadge.textContent = 'RANK: ROOKIE';
-      else if (count < 3) rankBadge.textContent = `RANK: HUNTER (${count}/5)`;
-      else if (count < 5) rankBadge.textContent = `RANK: ELITE (${count}/5)`;
-      else rankBadge.textContent = 'RANK: MASTER ★';
+      if (count === 0) rankBadge.textContent = 'ROOKIE';
+      else if (count < 3) rankBadge.textContent = `HUNTER (${count}/5)`;
+      else if (count < 5) rankBadge.textContent = `ELITE (${count}/5)`;
+      else rankBadge.textContent = 'MASTER ★';
     }
 
     document.querySelectorAll('#agent-sector-pips .sector-pip').forEach(pip => {
@@ -969,13 +798,13 @@
     const rankSeal = document.getElementById('rank-screen-seal');
     const savedNick = (document.getElementById('nickname')?.value || localStorage.getItem('vip2026_nickname') || 'K-HUNTER').trim();
     if (rankNick) rankNick.textContent = savedNick || 'K-HUNTER';
-    if (rankSeal) rankSeal.textContent = `SEAL ${pct}% (${count}/5 SECTORS)`;
+    if (rankSeal) rankSeal.textContent = `완주 ${count}/5 스테이지 (${pct}%)`;
   }
 
   function renderAgentCardAvatar() {
     if (typeof window.renderExecAvatar !== 'function') return;
     const slot = document.getElementById('agent-card-avatar');
-    if (slot) slot.innerHTML = window.renderExecAvatar('hunter', 68);
+    if (slot) slot.innerHTML = window.renderExecAvatar('hunter', 62);
 
     const rankSlot = document.getElementById('rank-screen-avatar');
     if (rankSlot) rankSlot.innerHTML = window.renderExecAvatar('hunter', 44);
@@ -1032,7 +861,7 @@
     const nickInput = document.getElementById('nickname');
     const nick = nickInput ? nickInput.value.trim() : '';
     if (!nick) {
-      alert(consoleLang === 'ko' ? "요원 코드네임(닉네임)을 입력해주세요!" : "Please enter your Agent Codename!");
+      alert(consoleLang === 'ko' ? "참가자 닉네임을 입력해주세요!" : "Please enter your nickname!");
       if (nickInput) nickInput.focus();
       return;
     }

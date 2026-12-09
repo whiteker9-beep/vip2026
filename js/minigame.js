@@ -3,10 +3,10 @@ const GameEngine = (() => {
 
   const stages = {};
   let currentStageNum = 1;
-  let expandedStageNum = 1; // 현재 설명이 펼쳐진 스테이지 번호 (null이면 모두 접힘)
+  let expandedStageNum = 1;
   let currentRankTab = 'total';
-  let totalScore = 0;      // 현재 스테이지 점수
-  let campaignScore = 0;   // 1→5 연속 진행 누적 점수
+  let totalScore = 0;
+  let campaignScore = 0;
   let playerNickname = "";
 
   let gameLoop = null;
@@ -38,59 +38,59 @@ const GameEngine = (() => {
       icon: '🔮',
       title: 'Stage 1 · K-Shamanism',
       guardian: '미영 / Miyoung (Fortune Master)',
-      subKo: '미영(Fortune Master) · 회전 결계 탈출 & 부적 봉인',
-      subEn: 'Miyoung (Fortune Master) · Spirit Ward Escape'
+      subKo: '미영 · 회전 결계 돌파 & 영혼 봉인',
+      subEn: 'Miyoung · Spirit Ward Escape'
     },
     2: {
       icon: '🌿',
       title: 'Stage 2 · K-Medicine',
       guardian: 'Alexandre (Herbal Master)',
-      subKo: 'Alexandre(Herbal Master) · 빈틈에 황금 침 꽂기',
-      subEn: 'Alexandre (Herbal Master) · Golden Acupuncture Hit'
+      subKo: 'Alexandre · 빈틈에 황금 침 꽂기',
+      subEn: 'Alexandre · Golden Acupuncture Hit'
     },
     3: {
       icon: '🪖',
       title: 'Stage 3 · Army & PX',
       guardian: 'James (PX Commander)',
-      subKo: 'James(PX Commander) · 비밀 PX 박스 무한 쌓기',
-      subEn: 'James (PX Commander) · Endless PX Box Stack'
+      subKo: 'James · 비밀 PX 보급품 쌓기',
+      subEn: 'James · Endless PX Box Stack'
     },
     4: {
       icon: '🍻',
       title: 'Stage 4 · Somaek & MZ',
       guardian: 'Jim (Somaek Master)',
-      subKo: 'Jim (Somaek Master) · 다단 폭탄주 도미노 연쇄 폭발',
-      subEn: 'Jim (Somaek Master) · Multi-Tier Bomb Domino'
+      subKo: 'Jim · 황금비율 쏘맥 채우기',
+      subEn: 'Jim · Somaek Ratio Domino'
     },
     5: {
       icon: '🛡️',
       title: 'Stage 5 · K-Security',
-      guardian: 'Gilles (for Cyber Guardian Jean-Marc)',
-      subKo: 'Gilles(for Cyber Guardian) · 서울 바이러스 폭우 피하기',
-      subEn: 'Gilles (for Cyber Guardian) · Cyber Rain Dodge'
+      guardian: 'Gilles (Cyber Guardian)',
+      subKo: 'Gilles · 서울 바이러스 폭우 피하기',
+      subEn: 'Gilles · Cyber Rain Dodge'
     }
   };
 
   const STORY_BRIDGES = {
     1: {
-      ko: "🧧 미영(Fortune Master)의 회전 결계를 돌파하고 탈출 영혼들을 봉인했습니다!\n하지만 기가 빨린 사람들이 한의원에 몰려 약재가 싹 동났습니다. 다음 수호자 Alexandre(Herbal Master)의 황금 침술을 도우러 가세요!",
-      en: "🧧 You pierced Miyoung's rotating wards and sealed the escaped spirits!\nHowever, drained citizens flooded the Korean medicine clinic—wiping out all herbs. Go assist Alexandre (Herbal Master) next!"
+      ko: "🧧 미영의 회전 결계를 돌파하고 탈출 영혼들을 봉인했습니다!\n이제 기력을 잃은 직원들을 치료하기 위해 Alexandre의 황금 침술을 도우러 가세요!",
+      en: "🧧 You pierced Miyoung's rotating wards and sealed the spirits!\nGo assist Alexandre's golden acupuncture next to restore everyone's energy!"
     },
     2: {
-      ko: "📍 Alexandre의 신들린 황금 침술로 직원들 기력 회복 완료!\n이제 사기와 보급을 책임지기 위해 James(PX Commander)가 비밀 PX 창고를 개방합니다. 보급품을 하늘 높이 쌓아 올리세요!",
-      en: "📍 Employees recovered thanks to Alexandre's golden acupuncture!\nNow James (PX Commander) unlocks the secret PX vault. Stack the supplies sky-high!"
+      ko: "📍 Alexandre의 황금 침술로 직원들 기력 회복 완료!\n이제 James가 개방한 비밀 PX 창고에서 보급품을 하늘 높이 쌓아 올리세요!",
+      en: "📍 Employees recovered thanks to Alexandre's acupuncture!\nNow stack supplies sky-high in James's secret PX vault!"
     },
     3: {
-      ko: "📦 한약에 PX 보급까지 풀충전 완료!\n에너지 200%가 된 Jim (Somaek Master)이 소주·콜라·복분자·석류를 꺼내 들고 \"오늘 밤을 불태워!\"라며 다단 폭탄주 도미노 파티를 선언했습니다!",
-      en: "📦 Fully recharged by herbs and PX supplies!\nAt 200% energy, Jim (Somaek Master) brings out Soju, Cola, Bokbunja & Pomegranate shots for a multi-tier domino party!"
+      ko: "📦 한약에 PX 보급까지 풀충전 완료!\n에너지 200%가 된 Jim과 함께 황금비율 쏘맥 도미노 파티를 터뜨리세요!",
+      en: "📦 Fully recharged by herbs and PX supplies!\nJoin Jim at 200% energy for a custom-ratio Somaek domino party!"
     },
     4: {
-      ko: "🚨 긴급 경보! Jim의 폭탄주 파티에 모두가 취한 사이,\nCyber Guardian Jean-Marc의 빈자리를 지키던 절친 Gilles의 방화벽 위로 바이러스 폭우가 쏟아집니다! 마지막 회피전에 투입되세요!",
-      en: "🚨 ALERT! While everyone is tipsy from Jim's bomb shots,\nhackers rain viruses down on the firewall guarded by Gilles (for Cyber Guardian Jean-Marc)! Enter the final dodge!"
+      ko: "🚨 긴급 경보! Jim의 파티에 모두가 취한 사이,\nGilles의 방화벽 위로 바이러스 폭우가 쏟아집니다! 마지막 회피전에 투입되세요!",
+      en: "🚨 ALERT! While everyone celebrates,\nhackers rain viruses down on Gilles's firewall! Enter the final dodge!"
     },
     5: {
-      ko: "🎉 SEOUL SAVED! 5명의 수호자와 함께 끝없는 위기를 버텨내고 서울 결계를 완벽히 사수했습니다!\n진정한 K-HUNTER여, 이제 2026 연말 파티를 마음껏 즐기세요!",
-      en: "🎉 SEOUL SAVED! You survived every wave alongside all 5 guardians and defended Seoul!\nTrue K-HUNTER, enjoy the 2026 year-end party!"
+      ko: "🎉 SEOUL SAVED! 5명의 수호자와 함께 서울을 완벽히 사수했습니다!\n진정한 K-HUNTER여, 2026 연말 파티를 마음껏 즐기세요!",
+      en: "🎉 SEOUL SAVED! You defended Seoul alongside all 5 guardians!\nTrue K-HUNTER, enjoy the 2026 year-end party!"
     }
   };
 
@@ -98,8 +98,8 @@ const GameEngine = (() => {
     total:  { ko: '👑 종합 TOP 10 요원', en: '👑 OVERALL TOP 10 AGENTS' },
     stage1: { ko: '🔮 STAGE 01 · 영혼 결계 TOP 10', en: '🔮 STAGE 01 · WARD TOP 10' },
     stage2: { ko: '🌿 STAGE 02 · 황금 침술 TOP 10', en: '🌿 STAGE 02 · NEEDLE TOP 10' },
-    stage3: { ko: '🪖 STAGE 03 · PX 타워 TOP 10', en: '🪖 STAGE 03 · PX STACK TOP 10' },
-    stage4: { ko: '🍻 STAGE 04 · 폭탄주 도미노 TOP 10', en: '🍻 STAGE 04 · SOMAEK TOP 10' },
+    stage3: { ko: '🪖 STAGE 03 · PX 쌓기 TOP 10', en: '🪖 STAGE 03 · PX STACK TOP 10' },
+    stage4: { ko: '🍻 STAGE 04 · 쏘맥 도미노 TOP 10', en: '🍻 STAGE 04 · SOMAEK TOP 10' },
     stage5: { ko: '🛡️ STAGE 05 · 바이러스 방어 TOP 10', en: '🛡️ STAGE 05 · DODGE TOP 10' }
   };
 
@@ -144,7 +144,8 @@ const GameEngine = (() => {
     expandedStageNum = currentStageNum;
 
     const savedNick = localStorage.getItem('vip2026_nickname');
-    if (savedNick) document.getElementById('nickname').value = savedNick;
+    const nickInput = document.getElementById('nickname');
+    if (savedNick && nickInput) nickInput.value = savedNick;
 
     renderStageList();
     if (typeof window.updatePersonalProgress === 'function') {
@@ -153,7 +154,6 @@ const GameEngine = (() => {
     showScreen(screenIntro);
   };
 
-  // 전용 랭킹 화면 열기
   const showRanking = (type = 'total') => {
     clearLoops();
     removeGuideOverlay();
@@ -175,7 +175,6 @@ const GameEngine = (() => {
     loadRankings(type);
   };
 
-  // 스테이지 목록 + 바로 아래 인라인 아코디언 설명(접기/펼치기) 렌더링
   const renderStageList = () => {
     if (!stageList) return;
     stageList.innerHTML = '';
@@ -186,16 +185,20 @@ const GameEngine = (() => {
     [1, 2, 3, 4, 5].forEach(num => {
       if (!stages[num]) return;
       const ui = stageUI[num];
-      const brief = briefings[num];
+      const brief = briefings[num] || {};
+      const accent = brief.accentColor || '#00f3ff';
+      const glow = brief.glowColor || 'rgba(0, 243, 255, 0.3)';
+      const tint = brief.tintColor || 'rgba(0, 243, 255, 0.12)';
+
       const bestScore = localStorage.getItem(`vip2026_best_${num}`) || 0;
       const isSelected = currentStageNum === num;
-      const isExpanded = (expandedStageNum === num) && Boolean(brief);
+      const isExpanded = (expandedStageNum === num) && Boolean(brief.story);
       
       const btn = document.createElement('div');
       btn.className = `stage-btn ${isSelected ? 'selected' : ''} ${isExpanded ? 'expanded' : ''}`;
-      if (isExpanded && brief && brief.accentColor) {
-        btn.style.borderColor = brief.accentColor;
-      }
+      btn.style.setProperty('--stage-color', accent);
+      btn.style.setProperty('--stage-glow', glow);
+      btn.style.setProperty('--stage-bg-tint', tint);
 
       btn.innerHTML = `
         <div class="stage-icon">${ui.icon}</div>
@@ -203,7 +206,7 @@ const GameEngine = (() => {
           <div class="stage-title">${ui.title}</div>
           <div class="stage-sub">${english ? ui.subEn : ui.subKo}</div>
         </div>
-        <div class="stage-best">Best: <br/>${Number(bestScore).toLocaleString()}</div>
+        <div class="stage-best">Best<br/>${Number(bestScore).toLocaleString()}</div>
         <i class="fas fa-chevron-down stage-toggle-chevron"></i>
       `;
 
@@ -219,27 +222,25 @@ const GameEngine = (() => {
 
       stageList.appendChild(btn);
 
-      // 선택된 스테이지 바로 밑에 상세 브리핑 드로어 렌더링
-      if (isExpanded && brief) {
+      if (isExpanded && brief.story) {
         const avatarHtml = (typeof window.renderExecAvatar === 'function')
-          ? window.renderExecAvatar(brief.avatarKey, 54)
+          ? window.renderExecAvatar(brief.avatarKey, 42)
           : '';
 
         const drawer = document.createElement('div');
         drawer.className = 'stage-accordion-drawer';
-        if (brief.accentColor) {
-          drawer.style.borderColor = brief.accentColor;
-        }
+        drawer.style.setProperty('--stage-color', accent);
+        drawer.style.setProperty('--stage-glow', glow);
+
         drawer.innerHTML = `
-          ${avatarHtml ? `<div style="flex-shrink:0;">${avatarHtml}</div>` : ''}
-          <div class="brief-content">
-            <div class="brief-guardian">
-              <span style="color:${brief.accentColor || '#ffeb3b'};">${brief.guardian}</span>
-              <span style="color:var(--neon-cyan); font-family:monospace; font-size:0.66rem;">STAGE 0${num} · ∞</span>
+          <div class="brief-header-row">
+            <div class="brief-guardian-wrap">
+              ${avatarHtml ? `<div style="flex-shrink:0;">${avatarHtml}</div>` : ''}
+              <span class="brief-guardian-name">${brief.guardian}</span>
             </div>
-            <p class="brief-story">${brief.story[lang]}</p>
-            <p class="brief-mission">${brief.mission[lang]}</p>
+            <span style="color:${accent}; font-size:0.75rem; font-weight:800;">STAGE 0${num}</span>
           </div>
+          <p class="brief-story">${brief.story[lang]}</p>
         `;
         stageList.appendChild(drawer);
       }
@@ -263,7 +264,7 @@ const GameEngine = (() => {
 
     const progressLabel = document.getElementById('ingame-stage-progress');
     if (progressLabel) {
-      progressLabel.textContent = `CHAPTER 0${stageNum} / 05 · ∞ SURVIVAL`;
+      progressLabel.textContent = `STAGE 0${stageNum} / 05`;
     }
 
     showScreen(screenGame);
@@ -280,46 +281,81 @@ const GameEngine = (() => {
     const descText = english ? (cfg.descEn || '') : (cfg.descKo || cfg.descEn || '');
     const ruleText = english ? (cfg.ruleEn || '') : (cfg.ruleKo || cfg.ruleEn || '');
 
+    // 이름과 역할을 괄호 없이 2줄로 분리
+    const rawGuardian = ui.guardian || '';
+    const gMatch = rawGuardian.match(/^([^(]+)\(([^)]+)\)/);
+    const guardianName = gMatch ? gMatch[1].trim() : rawGuardian;
+    const guardianRole = gMatch ? gMatch[2].trim() : '';
+
     const guideOverlay = document.createElement('div');
     guideOverlay.id = 'mission-guide-overlay';
     guideOverlay.style.cssText = `
       position: absolute; inset: 0; z-index: 250;
-      background: rgba(5, 7, 15, 0.94); backdrop-filter: blur(6px);
+      background: rgba(5, 7, 15, 0.94);
       display: flex; flex-direction: column; justify-content: center; align-items: center;
       padding: 20px 16px; text-align: center;
     `;
     guideOverlay.innerHTML = `
       <div style="
         width: 100%; max-width: 360px;
-        background: linear-gradient(160deg, #131728 0%, #090b12 100%);
+        background: #121520;
         border: 2px solid #00f3ff; border-radius: 22px; padding: 22px 18px;
-        box-shadow: 0 0 30px rgba(0, 243, 255, 0.25);
+        box-shadow: 0 0 28px rgba(0, 243, 255, 0.22);
       ">
-        <div style="display:inline-block; font-family:monospace; font-size:0.68rem; font-weight:900; color:#00ff66; background:rgba(0,255,102,0.12); border:1px solid rgba(0,255,102,0.4); padding:2px 10px; border-radius:999px; margin-bottom:8px;">
-          CHAPTER 0${stageNum} / 05 · ${ui.guardian}
+        <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:6px;">
+          <span style="font-size:1.75rem; line-height:1;">${ui.icon}</span>
+          <span style="font-size:0.78rem; font-weight:900; color:#00f3ff;">
+            STAGE 0${stageNum} / 05
+          </span>
         </div>
-        <div style="font-size: 2.5rem; line-height: 1; margin-bottom: 6px;">${ui.icon}</div>
-        <div style="font-family: monospace; font-size: 0.7rem; font-weight: 900; color: #ff0055; letter-spacing: 1px; margin-bottom: 6px;">
-          ${cfg.badge || ui.title}
-        </div>
-        <h2 style="margin: 0 0 10px 0; font-size: 1.15rem; font-weight: 900; color: #ffffff; line-height: 1.3; word-break: keep-all;">
-          ${titleText}
-        </h2>
-        <p style="margin: 0 0 14px 0; font-size: 0.8rem; color: #cbd5e1; line-height: 1.5; white-space: pre-line; word-break: keep-all;">
-          ${descText}
-        </p>
-        ${ruleText ? `
-          <div style="background: rgba(0, 243, 255, 0.1); border: 1px solid rgba(0, 243, 255, 0.4); border-radius: 12px; padding: 9px 10px; margin-bottom: 16px; font-size: 0.76rem; font-weight: 900; color: #ffeb3b; word-break: keep-all;">
-            ⚡ ${ruleText}
+
+        <!-- 이름과 역할 2줄 분리 -->
+        <div style="margin-bottom: 10px; word-break: keep-all;">
+          <div style="font-size: 1.35rem; font-weight: 900; color: #ffeb3b; line-height: 1.25;">
+            ${guardianName}
           </div>
-        ` : ''}
-        <button id="guide-confirm-btn" style="
-          width: 100%; padding: 15px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.35);
-          background: linear-gradient(135deg, #ff0055 0%, #b026ff 100%);
-          color: #fff; font-size: 1.05rem; font-weight: 900; cursor: pointer;
-          box-shadow: 0 0 22px rgba(255,0,85,0.6);
+          ${guardianRole ? `
+            <div style="font-size: 0.95rem; font-weight: 800; color: #fef08a; opacity: 0.9; margin-top: 2px;">
+              ${guardianRole}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 미션 부제 -->
+        <div style="margin: 0 0 16px 0; font-size: 0.9rem; font-weight: 700; color: #cbd5e1; line-height: 1.4; word-break: keep-all;">
+          ${titleText}
+        </div>
+
+        <!-- 게임 방법 메인 블록 -->
+        <div style="
+          background: rgba(0, 243, 255, 0.1);
+          border: 1.5px solid #00f3ff;
+          border-radius: 16px;
+          padding: 15px 14px;
+          margin-bottom: 18px;
         ">
-          🔥 ${english ? `START STAGE 0${stageNum} SURVIVAL!` : `STAGE 0${stageNum} 서바이벌 시작!`}
+          <div style="font-size:0.76rem; font-weight:900; color:#00ff66; margin-bottom:6px;">
+            ${english ? 'HOW TO PLAY' : '조작 · 게임 방법'}
+          </div>
+          ${ruleText ? `
+            <div style="font-size: 1.05rem; font-weight: 900; color: #ffffff; line-height: 1.45; word-break: keep-all;">
+              ⚡ ${ruleText}
+            </div>
+          ` : ''}
+          ${descText ? `
+            <p style="margin: ${ruleText ? '8px 0 0 0' : '0'}; font-size: 0.85rem; color: #e2e8f0; line-height: 1.45; white-space: pre-line; word-break: keep-all;">
+              ${descText}
+            </p>
+          ` : ''}
+        </div>
+
+        <button id="guide-confirm-btn" style="
+          width: 100%; padding: 15px; border-radius: 14px; border: none;
+          background: linear-gradient(135deg, #ff0055 0%, #b026ff 100%);
+          color: #fff; font-size: 1.08rem; font-weight: 900; cursor: pointer;
+          box-shadow: 0 4px 18px rgba(255,0,85,0.5);
+        ">
+          🔥 ${english ? `START STAGE 0${stageNum}!` : `STAGE 0${stageNum} 시작하기!`}
         </button>
       </div>
     `;
@@ -342,7 +378,7 @@ const GameEngine = (() => {
     const english = isEn();
     const nick = document.getElementById('nickname').value.trim();
     if (!nick) {
-      alert(english ? "Please enter your Agent Codename!" : "요원 코드네임(닉네임)을 입력해주세요!");
+      alert(english ? "Please enter your nickname!" : "참가자 닉네임을 입력해주세요!");
       return;
     }
     if (!currentStageNum) currentStageNum = 1;
@@ -452,7 +488,7 @@ const GameEngine = (() => {
     const nextBtn = document.getElementById('res-next-btn');
 
     if (resBadge) {
-      resBadge.textContent = hasNext ? `SECTOR 0${currentStageNum} / 05 RECORDED` : 'ALL 5 SECTORS RECORDED';
+      resBadge.textContent = hasNext ? `STAGE 0${currentStageNum} / 05 완료` : '전 관문 완주 완료!';
     }
     if (resTitle) {
       resTitle.textContent = hasNext ? `STAGE 0${currentStageNum} RECORD!` : 'SEOUL SAVED!';
@@ -477,8 +513,8 @@ const GameEngine = (() => {
           : `<i class="fas fa-forward"></i> 다음 스토리: STAGE 0${currentStageNum + 1} (${nextUi.guardian.split(' ')[0]}) ➔`;
       } else {
         nextBtn.innerHTML = english
-          ? `<i class="fas fa-trophy"></i> MISSION COMPLETE · VIEW RANKING`
-          : `<i class="fas fa-trophy"></i> 작전 완수 · 최종 랭킹 확인하기`;
+          ? `<i class="fas fa-trophy"></i> VIEW FINAL RANKING`
+          : `<i class="fas fa-trophy"></i> 최종 랭킹 확인하기`;
       }
     }
 
@@ -499,24 +535,79 @@ const GameEngine = (() => {
   };
 
   const submitScore = (stageNum, score) => {
+    const english = isEn();
     const statusEl = document.getElementById('save-status');
-    statusEl.innerText = isEn() ? "Transmitting record to HQ..." : "Saving your record... (본부 서버 전송 중)";
-    statusEl.style.color = "#facc15";
+    const actionButtons = [
+      document.getElementById('res-next-btn'),
+      document.getElementById('res-retry-btn'),
+      document.getElementById('res-lobby-btn')
+    ].filter(Boolean);
 
+    // 1. 저장 완료 전까지 하단 3개 버튼만 숨김 (위쪽 점수·스토리는 정상 노출)
+    actionButtons.forEach(btn => {
+      btn.style.display = 'none';
+    });
+
+    // 2. 저장 중 상태 표시
+    if (statusEl) {
+      statusEl.style.background = 'rgba(250, 204, 21, 0.14)';
+      statusEl.style.border = '1.5px solid #facc15';
+      statusEl.style.color = '#fef08a';
+      statusEl.innerHTML = english
+        ? `<i class="fas fa-circle-notch fa-spin" style="margin-right:6px;"></i> Saving record to HQ...`
+        : `<i class="fas fa-circle-notch fa-spin" style="margin-right:6px;"></i> 본부 서버에 기록 저장 중...`;
+    }
+
+    // 3. 닉네임 누락 방어
+    const inputEl = document.getElementById('nickname');
+    const resolvedNick = (
+      playerNickname ||
+      (inputEl && inputEl.value) ||
+      localStorage.getItem('vip2026_nickname') ||
+      ''
+    ).trim();
+
+    if (resolvedNick) {
+      playerNickname = resolvedNick;
+      localStorage.setItem('vip2026_nickname', resolvedNick);
+    }
+
+    // 4. 서버 전송 후 응답 완료 시 하단 3개 버튼 노출
     fetch(SCRIPT_URL, {
       method: "POST",
-      body: JSON.stringify({ action: "saveScore", nickname: playerNickname, stage: stageNum, score: score })
+      body: JSON.stringify({
+        action: "saveScore",
+        nickname: resolvedNick || "익명",
+        stage: stageNum,
+        score: score
+      })
     })
     .then(res => res.json())
     .then(data => {
-      statusEl.innerText = isEn()
-        ? `✅ Saved! (HQ Total Score: ${data.totalScore.toLocaleString()} pts)`
-        : `✅ Saved! (본부 합산 점수: ${data.totalScore.toLocaleString()}점)`;
-      statusEl.style.color = "#4ade80";
+      if (statusEl) {
+        statusEl.style.background = 'rgba(74, 222, 128, 0.14)';
+        statusEl.style.border = '1.5px solid #4ade80';
+        statusEl.style.color = '#4ade80';
+        statusEl.innerHTML = english
+          ? `✅ Saved! (HQ Total: ${Number(data.totalScore || 0).toLocaleString()} pts)`
+          : `✅ 기록 저장 완료! (본부 합산: ${Number(data.totalScore || 0).toLocaleString()}점)`;
+      }
+      actionButtons.forEach(btn => {
+        btn.style.display = '';
+      });
     })
     .catch(() => {
-      statusEl.innerText = "❌ Network Error.";
-      statusEl.style.color = "#ef4444";
+      if (statusEl) {
+        statusEl.style.background = 'rgba(239, 68, 68, 0.14)';
+        statusEl.style.border = '1.5px solid #ef4444';
+        statusEl.style.color = '#f87171';
+        statusEl.innerHTML = english
+          ? `❌ Network Error. Please try again.`
+          : `❌ 네트워크 오류로 저장에 실패했습니다.`;
+      }
+      actionButtons.forEach(btn => {
+        btn.style.display = '';
+      });
     });
   };
 
@@ -545,7 +636,7 @@ const GameEngine = (() => {
         if (myPosEl) {
           const myIdx = myNick ? list.findIndex(r => String(r.nickname).trim() === myNick) : -1;
           if (myIdx >= 0) {
-            myPosEl.innerHTML = `#${myIdx + 1}<br/><span style="font-size:0.68rem; color:#00ff66;">${Number(list[myIdx].score).toLocaleString()}</span>`;
+            myPosEl.innerHTML = `#${myIdx + 1}<br/><span style="font-size:0.75rem; color:#00ff66;">${Number(list[myIdx].score).toLocaleString()}</span>`;
           } else {
             myPosEl.textContent = english ? 'UNRANKED' : 'TOP 10 도전!';
           }
@@ -587,7 +678,7 @@ const GameEngine = (() => {
             const isMe = myNick && String(r.nickname).trim() === myNick;
             return `<tr class="${isMe ? 'my-row' : ''}">
               <td style="color:#9ca3af; font-family:monospace;">#${r.rank}</td>
-              <td>${escapeHtml(r.nickname)} ${isMe ? '<span style="font-size:0.65rem; background:#00f3ff; color:#000; padding:1px 5px; border-radius:4px; margin-left:4px;">ME</span>' : ''}</td>
+              <td>${escapeHtml(r.nickname)} ${isMe ? '<span style="font-size:0.68rem; background:#00f3ff; color:#000; padding:1px 5px; border-radius:4px; margin-left:4px;">ME</span>' : ''}</td>
               <td style="color:#4ade80; text-align:right; font-family:monospace;">${Number(r.score).toLocaleString()}</td>
             </tr>`;
           }).join('') || `<tr><td colspan="3" style="text-align:center; padding:20px 0; color:#6b7280;">${english ? 'No records yet' : '아직 등록된 기록이 없습니다'}</td></tr>`;
