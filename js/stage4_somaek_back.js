@@ -1,12 +1,10 @@
 GameEngine.registerStage(4, {
-  badge: "STAGE 4 · SOMAEK & MZ (Jim의 멀티 폭탄주 도미노 타워)",
-  title: "Rainbow Bomb Domino: Stack Multi-Tier Shots!",
-  titleKo: "Jim의 소맥 폭주: 콜라·복분자·석류 다단 폭탄주 도미노!",
-  descEn: "No time limit! Recharged to 200%, Jim brings out Soju, Cola, Bokbunja, Pomegranate & Honey shots!\nTap anywhere to stack shots onto the 4 beer mugs. As you clear tables, towers grow from 1-tier to 2-tier and 3-tier—complete all 4 mugs to trigger a massive rainbow domino splash!",
-  descKo: "시간 제한 없음! 에너지 200% Jim이 소주·콜라·복분자·석류·꿀주 샷잔을 총출동시켰습니다!\n터치해서 맥주잔 4개 위에 샷잔을 쌓으세요! 테이블이 올라갈수록 1단 → 2단 → 3단 폭탄주 타워로 높아지며, 4잔을 모두 채우면 도미노처럼 한꺼번에 빠지며 회오리가 폭발합니다!",
-  ruleEn: "No Time Limit · Stack Soju/Cola/Bokbunja/Pomegranate · 1→2→3 Tier Towers!",
-  ruleKo: "시간 제한 없음 · 콜라·복분자·석류 다단 쌓기 · 4잔 완성 시 도미노 폭발!",
-  hint: "No timer! Tap to stack shots onto all 4 mugs—towers grow taller each round!"
+  badge: "STAGE 4 · SOMAEK & MZ (Jim의 무빙 푸어링 쏘맥 도미노)",
+  title: "Moving Bottle Pour: Catch & Fill Each Mug!",
+  titleKo: "Jim의 소맥 폭주: 술잔 황금비율 채우기!",
+  ruleEn: "Hold Over Mug to Pour Up to the Glowing Line!",
+  ruleKo: "잔 위에서 꾹 눌러 눈금선까지 따르기!",
+  hint: "Wait for the bottle to pass over a mug, hold to pour, and release on the line!"
 }, (engine) => {
   if (window._stage4Cleanup) window._stage4Cleanup();
   engine.clearLoops();
@@ -16,45 +14,98 @@ GameEngine.registerStage(4, {
   const english = isEn();
 
   // ==========================================
-  // 1. 토스 스타일 음계 상승 & 도미노 연쇄 효과음 (Web Audio)
+  // 1. Web Audio 실시간 푸어링 음계 & 회오리 효과음
   // ==========================================
   const SCALE = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+  let pourOsc = null;
+  let pourGain = null;
+
+  const getAudioCtx = () => {
+    const ctx = window._sharedAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    window._sharedAudioCtx = ctx;
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  };
+
+  const startPourSound = () => {
+    try {
+      stopPourSound();
+      const ctx = getAudioCtx();
+      pourOsc = ctx.createOscillator();
+      pourGain = ctx.createGain();
+      pourOsc.type = 'sine';
+      pourOsc.frequency.setValueAtTime(220, ctx.currentTime);
+      pourGain.gain.setValueAtTime(0.08, ctx.currentTime);
+      pourOsc.connect(pourGain);
+      pourGain.connect(ctx.destination);
+      pourOsc.start();
+    } catch (e) {}
+  };
+
+  const updatePourSound = (progressRatio) => {
+    try {
+      if (!pourOsc || !window._sharedAudioCtx) return;
+      const now = window._sharedAudioCtx.currentTime;
+      const freq = 220 + Math.min(1.2, progressRatio) * 540;
+      pourOsc.frequency.setTargetAtTime(freq, now, 0.02);
+    } catch (e) {}
+  };
+
+  const stopPourSound = () => {
+    try {
+      if (pourOsc) {
+        pourOsc.stop();
+        pourOsc.disconnect();
+        pourOsc = null;
+      }
+      if (pourGain) {
+        pourGain.disconnect();
+        pourGain = null;
+      }
+    } catch (e) {}
+  };
+
   const playSfx = (type, step = 0) => {
     try {
-      const ctx = window._sharedAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      window._sharedAudioCtx = ctx;
-      if (ctx.state === 'suspended') ctx.resume();
-
+      const ctx = getAudioCtx();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.connect(gain);
       gain.connect(ctx.destination);
       const now = ctx.currentTime;
 
-      if (type === 'rim') {
+      if (type === 'lock') {
         const freq = SCALE[step % SCALE.length];
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.45, now + 0.09);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.1);
         gain.gain.setValueAtTime(0.24, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
         osc.start(now);
-        osc.stop(now + 0.1);
-      } else if (type === 'dominoSplash') {
+        osc.stop(now + 0.12);
+      } else if (type === 'miss' || type === 'underfill') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.linearRampToValueAtTime(190, now + 0.13);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } else if (type === 'dominoTornado') {
         const freqs = [523.25, 659.25, 783.99, 1046.50];
         const f = freqs[step % freqs.length];
         osc.type = 'sine';
         osc.frequency.setValueAtTime(f * 0.85, now);
-        osc.frequency.exponentialRampToValueAtTime(f * 1.4, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.15);
         gain.gain.setValueAtTime(0.26, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
         osc.start(now);
-        osc.stop(now + 0.14);
+        osc.stop(now + 0.17);
       } else if (type === 'pop') {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(220, now);
         osc.frequency.exponentialRampToValueAtTime(760, now + 0.16);
-        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.setValueAtTime(0.24, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
         osc.start(now);
         osc.stop(now + 0.18);
@@ -71,80 +122,82 @@ GameEngine.registerStage(4, {
   };
 
   // ==========================================
-  // 2. 로비 버프 로드 (PX26 달팽이 방패 = 1회 보호, VIP/QR 배율)
-  // ==========================================
-  const savedBuffs = JSON.parse(localStorage.getItem('khunters_buffs') || '[]');
-  let shieldCharges = 0;
-  let scoreMult = 1.0;
-  let peerApplied = false;
-
-  savedBuffs.forEach(b => {
-    if (b.id === 'code_PX26') shieldCharges = 1;
-    if (b.id.startsWith('vip_')) scoreMult += 0.5;
-    else if (b.id === 'code_NIGHT') scoreMult += 0.5;
-    else if (b.id === 'sec_verified') scoreMult += 0.3;
-    else if (b.id.startsWith('peer_') && !peerApplied) {
-      scoreMult += 0.2;
-      peerApplied = true;
-    }
-  });
-
-  // ==========================================
-  // 3. 다양한 주종(소주/콜라/복분자/석류/꿀/복숭아) 데이터
+  // 2. 주종 데이터 & 게임 상태 변수
   // ==========================================
   const TWO_PI = Math.PI * 2;
   const MUG_COUNT = 4;
-  const SHOT_HEIGHT = 24;
 
-  const SHOT_TYPES = [
-    { id: 'SOJU',        ko: '소주',   en: 'SOJU',        liquid: '#10b981', rim: '#6ee7b7', tint: '#84cc16' },
-    { id: 'COLA',        ko: '콜라',   en: 'COLA',        liquid: '#3b1d0e', rim: '#f59e0b', tint: '#92400e' },
-    { id: 'BOKBUNJA',    ko: '복분자', en: 'BOKBUNJA',    liquid: '#7e22ce', rim: '#e879f9', tint: '#a855f7' },
-    { id: 'POMEGRANATE', ko: '석류',   en: 'POMEGRANATE', liquid: '#e11d48', rim: '#fda4af', tint: '#f43f5e' },
-    { id: 'HONEY',       ko: '꿀주',   en: 'HONEY',       liquid: '#d97706', rim: '#fde047', tint: '#facc15' },
-    { id: 'PEACH',       ko: '복숭아', en: 'PEACH',       liquid: '#db2777', rim: '#f9a8d4', tint: '#ec4899' }
-  ];
+  const DRINKS = {
+    SOJU:        { id: 'SOJU',        ko: '소주',   en: 'SOJU',        top: '#6ee7b7', bottom: '#059669', bottle: '#10b981' },
+    BEER:        { id: 'BEER',        ko: '맥주',   en: 'BEER',        top: '#fde047', bottom: '#d97706', bottle: '#f59e0b' },
+    COLA:        { id: 'COLA',        ko: '콜라',   en: 'COLA',        top: '#92400e', bottom: '#271108', bottle: '#451a03' },
+    BOKBUNJA:    { id: 'BOKBUNJA',    ko: '복분자', en: 'BOKBUNJA',    top: '#c084fc', bottom: '#581c87', bottle: '#7e22ce' },
+    POMEGRANATE: { id: 'POMEGRANATE', ko: '석류',   en: 'POMEGRANATE', top: '#fda4af', bottom: '#be123c', bottle: '#e11d48' },
+    HONEY:       { id: 'HONEY',       ko: '꿀주',   en: 'HONEY',       top: '#fef08a', bottom: '#b45309', bottle: '#d97706' }
+  };
 
   let combo = 0;
-  let shotsStackedTotal = 0;
+  let layersCompletedTotal = 0;
   let tableNum = 1;
-  let requiredTiers = 1; // 테이블 진행에 따라 1단 -> 2단 -> 3단 증가
+  let requiredTiers = 2; // Table 1부터 바로 [소주 + 맥주] 2층 쏘맥으로 시작
   let isVipTable = false;
+
+  let tierRecipes = [];
+  let activeTierIdx = 0; // 현재 채우는 층 (0: 1층, 1: 2층, 2: 3층)
+  let lockedMugIdx = -1; // 현재 병이 락온(고정)되어 따르고 있는 잔 인덱스 (-1이면 좌우 이동 중)
+
+  // 4개 맥주잔 상태
+  let mugs = [];
+
+  // 병 좌우 왕복 & 푸어링 물리 파라미터
+  let isPouring = false;
+  let bottleX = 180;
+  let bottleDir = 1;
+  let bottleMoveSpeed = 165; // 좌우 왕복 속도 (px/s)
+  let bottleTilt = 0;
+
+  let pourSpeed = 0.56;
+  let targetTolerance = 0.064;
+  let overflowMargin = 0.054;
 
   let isGameActive = false;
   let isStageEnded = false;
   let isGameOverTransition = false;
   let isDominoAnimating = false;
 
-  // 4개 맥주잔 배열: { idx, shots: [{ type, offsetX }], submerged, bumpY, foamSurge, mixedColor }
-  let mugs = [];
-  // 상단 이동/낙하 샷잔 상태
-  let currentShotType = SHOT_TYPES[0];
-  let shotState = 'SLIDING'; // 'SLIDING' | 'DROPPING'
-  let shotX = 180;
-  let shotY = 66;
-  let shotDir = 1;
-  let slideSpeed = 230;
-
+  let streamParticles = [];
   let splashes = [];
   let lastFrameTime = 0;
-
   let rafId = null;
   let cutsceneTimers = [];
   let dominoTimers = [];
 
+  // ==========================================
+  // 3. 입력 핸들러 (터치 홀드 & 릴리즈 / 스페이스바)
+  // ==========================================
   const handleKeyDown = (e) => {
     if (!isGameActive || isStageEnded || isGameOverTransition || isDominoAnimating) return;
-    if ((e.code === 'Space' || e.key === 'Enter' || e.key === 'ArrowDown') && !e.repeat) {
+    if ((e.code === 'Space' || e.key === 'ArrowDown' || e.key === 'Enter') && !e.repeat) {
       e.preventDefault();
-      dropShotGlass();
+      beginPour();
     }
   };
+
+  const handleKeyUp = (e) => {
+    if (e.code === 'Space' || e.key === 'ArrowDown' || e.key === 'Enter') {
+      e.preventDefault();
+      releasePour();
+    }
+  };
+
   window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
 
   window._stage4Cleanup = () => {
     isStageEnded = true;
+    stopPourSound();
     window.removeEventListener('keydown', handleKeyDown);
+    window.removeEventListener('keyup', handleKeyUp);
     if (rafId) cancelAnimationFrame(rafId);
     cutsceneTimers.forEach(t => clearTimeout(t));
     dominoTimers.forEach(t => clearTimeout(t));
@@ -153,7 +206,7 @@ GameEngine.registerStage(4, {
   engine.updateHud('∞', combo);
 
   // ==========================================
-  // 4. 화면 UI 구성 (4.6초 오프닝 컷신 + 멀티 폭탄주 바 테이블)
+  // 4. 화면 UI 구성 (오프닝 컷신 + 중앙 배치 쏘맥 테이블)
   // ==========================================
   area.innerHTML = `
     <style>
@@ -161,19 +214,14 @@ GameEngine.registerStage(4, {
         0% { width: 0%; }
         100% { width: 100%; }
       }
-      @keyframes bottleClinkLeft {
-        0% { transform: translateX(-35px) rotate(-25deg); }
-        60% { transform: translateX(6px) rotate(12deg); }
-        100% { transform: translateX(0px) rotate(6deg); }
-      }
-      @keyframes bottleClinkRight {
-        0% { transform: translateX(35px) rotate(25deg); }
-        60% { transform: translateX(-6px) rotate(-12deg); }
-        100% { transform: translateX(0px) rotate(-6deg); }
+      @keyframes bottleTiltAnim {
+        0% { transform: rotate(0deg); }
+        60% { transform: rotate(-42deg); }
+        100% { transform: rotate(-35deg); }
       }
     </style>
 
-    <!-- [오프닝 컷신] 총 4.6초: 1장면(2.2초) -> 2장면(2.4초) -->
+    <!-- [오프닝 컷신] 총 4.2초 -->
     <div id="s4-cutscene" style="
       position: absolute; inset: 0; z-index: 140;
       background: radial-gradient(circle at 50% 45%, #713f12 0%, #05070c 82%);
@@ -182,47 +230,46 @@ GameEngine.registerStage(4, {
     ">
       <div style="position:relative; width:100%; max-width:320px; min-height:255px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
         
-        <!-- SCENE 1 (0.0s ~ 2.2s): 체력 200% 충전된 Jim 등장 -->
+        <!-- SCENE 1 -->
         <div id="s4-cs-beat1" style="display:flex; flex-direction:column; align-items:center; width:100%;">
           <div style="font-size:0.78rem; font-weight:900; color:#ffeb3b; background:rgba(0,0,0,0.7); padding:5px 14px; border-radius:999px; border:1px solid rgba(255,235,59,0.5); margin-bottom:14px;">
             ${english ? '⚡ SCENE 1/2 · Jim at 200% Energy' : '⚡ 장면 1/2 · 에너지 200% 풀충전 Jim'}
           </div>
           <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-            <span style="font-size:2.2rem;">🍵</span>
+            <span style="font-size:2.2rem;">🍶</span>
             ${window.renderExecAvatar('jim', 88)}
-            <span style="font-size:2.2rem;">🍗</span>
+            <span style="font-size:2.2rem;">🍺</span>
           </div>
           <div style="background:rgba(15, 23, 42, 0.9); border:1.5px solid #facc15; border-radius:14px; padding:12px 16px; font-size:0.92rem; font-weight:900; color:#fff; line-height:1.45; word-break:keep-all;">
             ${english
-              ? '"Fully recharged by herbs & PX snacks!<br><span style="color:#ffeb3b;">Let’s mix Cola, Bokbunja & Pomegranate!</span>"'
-              : '"한약에 PX 보급까지 풀충전 완료!<br><span style="color:#ffeb3b;">소주·콜라·복분자·석류까지 다 말아버려!</span>"'}
+              ? '"First round is classic Somaek!<br><span style="color:#ffeb3b;">Hold when the moving bottle passes a mug, then release on the line!</span>"'
+              : '"첫 판은 근본 쏘맥으로 시작한다!<br><span style="color:#ffeb3b;">병이 잔 위를 지날 때 꾹 눌러 따르고, 눈금에서 떼라!</span>"'}
           </div>
         </div>
 
-        <!-- SCENE 2 (2.2s ~ 4.6s): 다단 폭탄주 도미노 타워 세팅 -->
+        <!-- SCENE 2 -->
         <div id="s4-cs-beat2" class="hidden" style="position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%;">
           <div style="font-size:0.78rem; font-weight:900; color:#00f3ff; background:rgba(0,0,0,0.7); padding:5px 14px; border-radius:999px; border:1px solid rgba(0,243,255,0.5); margin-bottom:14px;">
-            ${english ? '🌪️ SCENE 2/2 · MULTI-TIER BOMB TOWERS!' : '🌪️ 장면 2/2 · 다단 폭탄주 도미노 타워!'}
+            ${english ? '🌪️ SCENE 2/2 · CATCH, POUR & DOMINO!' : '🌪️ 장면 2/2 · 포착해서 채우고 회오리 폭발!'}
           </div>
 
-          <div style="position:relative; height:96px; width:240px; display:flex; align-items:center; justify-content:center; gap:8px;">
-            <span style="font-size:2.6rem; animation: bottleClinkLeft 0.7s ease-out forwards;">🥤</span>
-            <span style="font-size:2.6rem;">🍇</span>
-            <span style="font-size:2.6rem;">🍷</span>
-            <span style="font-size:2.8rem; animation: bottleClinkRight 0.7s ease-out forwards;">🍺</span>
+          <div style="position:relative; height:96px; width:240px; display:flex; align-items:center; justify-content:center; gap:12px;">
+            <span style="font-size:2.8rem; animation: bottleTiltAnim 0.8s ease-out forwards;">🍶</span>
+            <span style="font-size:2.8rem;">🍺</span>
+            <span style="font-size:2.6rem;">🌪️</span>
           </div>
 
           <div style="margin-top:14px; background:#ff0055; color:#fff; font-size:0.9rem; font-weight:900; padding:8px 16px; border-radius:14px; box-shadow:0 0 22px rgba(255,0,85,0.7); line-height:1.35; word-break:keep-all;">
             ${english
-              ? '🚨 STACK MULTI-TIER SHOTS ON 4 MUGS!<br>TRIGGER THE RAINBOW DOMINO SPLASH!'
-              : '🚨 4개 맥주잔 위에 다단 샷잔을 쌓아<br>무지개 도미노 회오리를 터뜨려라!'}
+              ? '🚨 HOLD ABOVE A MUG TO POUR!<br>RELEASE ON THE LINE · DON’T OVERFLOW!'
+              : '🚨 잔 위에서 꾹 눌러 채우고 눈금선에서 손 떼기!<br>넘치면 즉시 게임 오버!'}
           </div>
         </div>
       </div>
 
       <div style="position:absolute; bottom:18px; width:82%; max-width:300px;">
         <div style="width:100%; height:4px; background:rgba(255,255,255,0.15); border-radius:999px; overflow:hidden; margin-bottom:8px;">
-          <div style="height:100%; background:#facc15; animation: csProgress4 4.6s linear forwards;"></div>
+          <div style="height:100%; background:#facc15; animation: csProgress4 4.2s linear forwards;"></div>
         </div>
         <div style="font-size:0.74rem; color:#cbd5e1; font-weight:700;">
           ${english ? 'TAP ANYWHERE TO SKIP ⏭' : '화면을 터치하면 바로 시작 ⏭'}
@@ -230,30 +277,30 @@ GameEngine.registerStage(4, {
       </div>
     </div>
 
-    <!-- 상단 서바이벌 상태바 -->
+    <!-- 상단 상태바 -->
     <div style="position:absolute; top:0; left:0; width:100%; height:36px; z-index:30; background:#05070e; border-bottom:1px solid rgba(0,243,255,0.25); padding:0 12px; display:flex; align-items:center; justify-content:space-between;">
       <span id="s4-cups-badge" style="font-size:0.8rem; font-weight:900; color:#facc15;">
-        🍻 0 SHOTS
+        🍻 0 LAYERS
       </span>
-      <span id="s4-table-pill" style="font-size:0.72rem; font-weight:900; color:#00f3ff;">
-        ${english ? 'TABLE #1 · 1-TIER (0/4)' : 'TABLE #1 · 1단 쌓기 (0/4)'}
+      <span id="s4-table-pill" style="font-size:0.74rem; font-weight:900; color:#00f3ff;">
+        ${english ? 'TABLE #1 · SOMAEK (1/2)' : 'TABLE #1 · 쏘맥 (1/2층)'}
       </span>
-      <span id="s4-shield-badge" style="font-size:0.7rem; font-weight:900; color:#00ff66;">
-        ${shieldCharges > 0 ? '🐌방패(1회)' : ''}
+      <span id="s4-recipe-badge" style="font-size:0.72rem; font-weight:900; color:#6ee7b7;">
+        🍶 소주
       </span>
     </div>
 
-    <!-- 메인 멀티 폭탄주 도미노 캔버스 스테이지 -->
+    <!-- 메인 푸어링 & 도미노 캔버스 스테이지 -->
     <div id="s4-arena" style="
       position: absolute; top: 36px; bottom: 0; left: 0; right: 0;
-      background: radial-gradient(circle at 50% 42%, #291a0d 0%, #090b14 75%, #040509 100%);
-      overflow: hidden; touch-action: none; cursor: pointer;
+      background: radial-gradient(circle at 50% 45%, #291a0d 0%, #090b14 75%, #040509 100%);
+      overflow: hidden; touch-action: none; cursor: pointer; user-select: none;
     ">
       <canvas id="s4-canvas" style="width:100%; height:100%; display:block;"></canvas>
       <div id="s4-fx-layer" style="position:absolute; inset:0; pointer-events:none; z-index:45;"></div>
 
-      <div style="position:absolute; bottom:12px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.72); border:1px solid rgba(250,204,21,0.45); padding:5px 16px; border-radius:999px; font-size:0.74rem; font-weight:900; color:#fef08a; white-space:nowrap; pointer-events:none; z-index:40;">
-        👆 ${english ? 'TAP TO STACK SHOTS ON THE 4 MUGS' : '맥주잔 위를 지날 때 화면 터치해 쌓기!'}
+      <div style="position:absolute; bottom:18px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.76); border:1px solid rgba(250,204,21,0.5); padding:6px 16px; border-radius:999px; font-size:0.74rem; font-weight:900; color:#fef08a; white-space:nowrap; pointer-events:none; z-index:40;">
+        👇 ${english ? 'HOLD WHEN BOTTLE IS OVER A MUG · RELEASE ON LINE' : '병이 잔 위에 왔을 때 꾹 누르고 눈금선에서 손 떼기!'}
       </div>
     </div>
   `;
@@ -264,89 +311,132 @@ GameEngine.registerStage(4, {
   const fxLayer = document.getElementById('s4-fx-layer');
   const cupsBadge = document.getElementById('s4-cups-badge');
   const tablePill = document.getElementById('s4-table-pill');
+  const recipeBadge = document.getElementById('s4-recipe-badge');
 
   // ==========================================
-  // 5. 테이블(4잔) 초기화 & 레이아웃 계산
+  // 5. 화면 중앙 기준 레이아웃 계산 (엄지 가림 방지)
   // ==========================================
   const getLayoutMetrics = (w, h) => {
     const padX = 18;
     const gap = 12;
-    const mugW = Math.min(76, Math.floor((w - padX * 2 - gap * (MUG_COUNT - 1)) / MUG_COUNT));
-    const mugH = Math.min(104, Math.round(h * 0.24));
+    const mugW = Math.min(78, Math.floor((w - padX * 2 - gap * (MUG_COUNT - 1)) / MUG_COUNT));
+    const mugH = Math.min(148, Math.max(112, Math.round(h * 0.32)));
     const totalRowW = mugW * MUG_COUNT + gap * (MUG_COUNT - 1);
     const startX = (w - totalRowW) / 2;
-    const mugTopY = h - 68 - mugH;
-    const railY = Math.max(66, Math.round(h * 0.16));
-    return { padX, gap, mugW, mugH, startX, mugTopY, railY };
+
+    // 화면 세로 중앙(약 44% 지점)에 맥주잔을 배치하여 하단 엄지 터치 공간과 분리!
+    const centerY = h * 0.50;
+    const mugTopY = Math.round(centerY - mugH * 0.35);
+    const bottleY = Math.max(54, mugTopY - 62);
+
+    return { padX, gap, mugW, mugH, startX, mugTopY, bottleY };
   };
 
-  const pickNextShotType = () => {
-    // 1번 테이블은 소주+콜라(고진감래), 2번 테이블부터 복분자·석류·꿀·복숭아까지 모두 등장
-    const poolSize = tableNum === 1 ? 2 : SHOT_TYPES.length;
-    return SHOT_TYPES[Math.floor(Math.random() * poolSize)];
+  // 잔마다 서로 다른 목표 높이 배열 생성
+  const generateCustomMugHeights = (tiers, mugIndex) => {
+    const presets2Tier = [
+      [0.20, 0.68],
+      [0.36, 0.84],
+      [0.16, 0.80],
+      [0.30, 0.64]
+    ];
+    const presets3Tier = [
+      [0.18, 0.42, 0.76],
+      [0.28, 0.56, 0.84],
+      [0.16, 0.48, 0.72],
+      [0.24, 0.52, 0.82]
+    ];
+
+    const baseList = tiers === 2 ? presets2Tier : presets3Tier;
+    const pattern = baseList[(mugIndex + tableNum) % baseList.length];
+    return pattern.map(val => {
+      const jitter = (Math.random() - 0.5) * 0.04;
+      return Math.max(0.14, Math.min(0.86, Number((val + jitter).toFixed(2))));
+    });
   };
 
   const setupTable = (tNum) => {
     tableNum = tNum;
     isVipTable = (tNum % 3 === 0);
     isDominoAnimating = false;
+    isPouring = false;
+    lockedMugIdx = -1;
+    stopPourSound();
 
-    // 갈수록 1단 -> 2단 -> 3단 폭탄주 타워로 증가!
-    if (tNum <= 2) requiredTiers = 1;
-    else if (tNum <= 5) requiredTiers = 2;
-    else requiredTiers = 3;
+    // Table 1~2: 2종류(소주 + 맥주 쏘맥), Table 3~: 3종류 칵테일 폭탄주로 확장
+    if (tNum <= 2) {
+      requiredTiers = 2;
+      tierRecipes = [DRINKS.SOJU, DRINKS.BEER];
+    } else if (tNum === 3) {
+      requiredTiers = 3;
+      tierRecipes = [DRINKS.COLA, DRINKS.SOJU, DRINKS.BEER];
+    } else if (tNum === 4) {
+      requiredTiers = 3;
+      tierRecipes = [DRINKS.BOKBUNJA, DRINKS.SOJU, DRINKS.BEER];
+    } else {
+      requiredTiers = 3;
+      const bases = [DRINKS.COLA, DRINKS.BOKBUNJA, DRINKS.POMEGRANATE, DRINKS.HONEY];
+      const basePick = bases[Math.floor(Math.random() * bases.length)];
+      const midPick = Math.random() < 0.7 ? DRINKS.SOJU : DRINKS.HONEY;
+      const topPick = Math.random() < 0.8 ? DRINKS.BEER : DRINKS.POMEGRANATE;
+      tierRecipes = [basePick, midPick, topPick];
+    }
+
+    activeTierIdx = 0;
 
     mugs = [];
     for (let i = 0; i < MUG_COUNT; i++) {
       mugs.push({
         idx: i,
-        shots: [], // { type, offsetX }
-        submerged: false,
+        targetHeights: generateCustomMugHeights(requiredTiers, i),
+        layers: [],
+        currentFill: 0,
+        retriesLeft: 2,
         bumpY: 0,
-        foamSurge: 0,
-        mixedColor: '#facc15'
+        swirlPhase: 0,
+        mixed: false
       });
     }
 
-    // 단수가 올라갈 때 속도를 살짝 보정한 뒤 점진적 가속
-    const tierOffset = (requiredTiers - 1) * 28;
-    slideSpeed = 230 + Math.min(230, (tNum - 1) * 22 - tierOffset);
-    resetShotToRail();
-    updateTopHud();
-  };
+    // 좌우 왕복 속도 & 액체 상승 속도 설정
+    bottleMoveSpeed = 155 + Math.min(135, (tNum - 1) * 16);
+    pourSpeed = 0.56 + Math.min(0.42, (tNum - 1) * 0.045);
+    targetTolerance = Math.max(0.044, 0.066 - (tNum - 1) * 0.0025);
+    overflowMargin = Math.max(0.040, 0.056 - (tNum - 1) * 0.002);
 
-  const resetShotToRail = () => {
     const w = arena.clientWidth || 360;
     const h = arena.clientHeight || 440;
-    const { railY } = getLayoutMetrics(w, h);
-    currentShotType = pickNextShotType();
-    shotState = 'SLIDING';
-    shotY = railY;
-    if (Math.random() < 0.5) {
-      shotX = 34;
-      shotDir = 1;
-    } else {
-      shotX = w - 34;
-      shotDir = -1;
-    }
+    const { mugW, gap, startX } = getLayoutMetrics(w, h);
+    bottleX = startX + mugW / 2;
+    bottleDir = 1;
+
+    updateTopHud();
   };
 
   const updateTopHud = () => {
     if (cupsBadge) {
-      cupsBadge.innerText = `🍻 ${shotsStackedTotal} SHOTS`;
+      cupsBadge.innerText = `🍻 ${layersCompletedTotal} LAYERS`;
     }
+    const currentDrink = tierRecipes[activeTierIdx] || DRINKS.SOJU;
+    const drinkName = english ? currentDrink.en : currentDrink.ko;
+
     if (tablePill) {
-      const placedTotal = mugs.reduce((acc, m) => acc + m.shots.length, 0);
-      const goalTotal = MUG_COUNT * requiredTiers;
-      const tierText = english ? `${requiredTiers}-TIER` : `${requiredTiers}단 타워`;
+      const modeName = requiredTiers === 2
+        ? (english ? 'SOMAEK' : '쏘맥')
+        : (english ? '3-MIX BOMB' : '3종 폭탄주');
+      const tierLabel = `${modeName} (${activeTierIdx + 1}/${requiredTiers})`;
 
       if (isVipTable) {
-        tablePill.innerText = `👑 VIP #${tableNum} · ${tierText} (${placedTotal}/${goalTotal})`;
+        tablePill.innerText = `👑 VIP #${tableNum} · ${tierLabel}`;
         tablePill.style.color = '#ffeb3b';
       } else {
-        tablePill.innerText = `TABLE #${tableNum} · ${tierText} (${placedTotal}/${goalTotal})`;
+        tablePill.innerText = `TABLE #${tableNum} · ${tierLabel}`;
         tablePill.style.color = '#00f3ff';
       }
+    }
+    if (recipeBadge) {
+      recipeBadge.innerText = `🍾 ${drinkName}`;
+      recipeBadge.style.color = currentDrink.top;
     }
   };
 
@@ -358,19 +448,20 @@ GameEngine.registerStage(4, {
     el.style.top = y + 'px';
     el.style.transform = 'translateX(-50%)';
     el.style.color = color;
-    el.style.fontSize = '1.0rem';
+    el.style.fontSize = '0.96rem';
+    el.style.fontWeight = '900';
     el.style.whiteSpace = 'nowrap';
     el.innerText = text;
     fxLayer.appendChild(el);
-    setTimeout(() => el.remove(), 620);
+    setTimeout(() => el.remove(), 650);
   };
 
-  const spawnBeerSplashes = (cx, cy, color, count = 16) => {
+  const spawnSplashes = (cx, cy, color, count = 16) => {
     for (let i = 0; i < count; i++) {
-      const ang = -Math.PI * (0.15 + Math.random() * 0.7);
-      const spd = 135 + Math.random() * 235;
+      const ang = -Math.PI * (0.12 + Math.random() * 0.76);
+      const spd = 130 + Math.random() * 220;
       splashes.push({
-        x: cx + (Math.random() - 0.5) * 16,
+        x: cx + (Math.random() - 0.5) * 18,
         y: cy,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
@@ -382,29 +473,32 @@ GameEngine.registerStage(4, {
   };
 
   // ==========================================
-  // 6. 게임 오버 & 다단 도미노 연쇄 폭발 연출
+  // 6. 게임 오버 & 도미노 회오리 연쇄 연출
   // ==========================================
-  const triggerDominoGameOver = (reasonKo, reasonEn, crashX, crashY) => {
+  const triggerGameOver = (reasonKo, reasonEn, crashX, crashY) => {
+    isPouring = false;
+    lockedMugIdx = -1;
+    stopPourSound();
     isGameOverTransition = true;
     playSfx('gameover');
     if (navigator.vibrate) navigator.vibrate([90, 40, 150]);
     engine.triggerShake();
 
-    spawnBeerSplashes(crashX, crashY, '#ff0055', 24);
+    spawnSplashes(crashX, crashY, '#ff0055', 26);
 
     const banner = document.createElement('div');
     banner.style.cssText = `
-      position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%);
+      position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%);
       background: rgba(5, 7, 15, 0.94); border: 2.5px solid #ff0055;
       border-radius: 18px; padding: 16px 24px; text-align: center; z-index: 80;
       box-shadow: 0 0 30px rgba(255, 0, 85, 0.65); white-space: nowrap;
     `;
     banner.innerHTML = `
-      <div style="font-size:0.76rem; font-family:monospace; font-weight:900; color:#ff0055; margin-bottom:4px;">
+      <div style="font-size:0.78rem; font-family:monospace; font-weight:900; color:#ff0055; margin-bottom:4px;">
         ${english ? reasonEn : reasonKo}
       </div>
       <div style="font-size:1.45rem; font-weight:900; color:#ffeb3b;">
-        🍻 ${shotsStackedTotal} ${english ? 'SHOTS STACKED!' : '잔 폭탄주 적층!'}
+        🍻 ${layersCompletedTotal} ${english ? 'LAYERS POURED!' : '층 황금비율 완성!'}
       </div>
     `;
     fxLayer.appendChild(banner);
@@ -417,66 +511,222 @@ GameEngine.registerStage(4, {
     }, 1050);
   };
 
-  const triggerDominoChainSequence = () => {
+  const triggerDominoTornadoSequence = () => {
     isDominoAnimating = true;
+    isPouring = false;
+    lockedMugIdx = -1;
+    stopPourSound();
+
     const w = arena.clientWidth || 360;
     const h = arena.clientHeight || 440;
     const { mugW, gap, startX, mugTopY } = getLayoutMetrics(w, h);
 
-    // 4개의 맥주잔에 쌓인 다단 샷잔들이 0 -> 1 -> 2 -> 3 순서대로 퐁당!
+    // 1번 잔부터 4번 잔까지 도미노처럼 차례로 회오리 폭발!
     mugs.forEach((m, idx) => {
       dominoTimers.push(setTimeout(() => {
         if (isStageEnded) return;
-        m.submerged = true;
-        m.bumpY = 9 + requiredTiers * 2;
-        m.foamSurge = 1.0 + requiredTiers * 0.25;
+        m.mixed = true;
+        m.bumpY = 10 + requiredTiers * 2;
+        m.swirlPhase = 1.0;
 
-        // 마지막에 올라간 샷잔 색깔로 맥주칵테일 색 변환
-        const topShot = m.shots[m.shots.length - 1];
-        m.mixedColor = topShot ? topShot.type.tint : '#facc15';
-
-        playSfx('dominoSplash', idx);
-        if (navigator.vibrate) navigator.vibrate(24);
+        const topDrink = tierRecipes[tierRecipes.length - 1] || DRINKS.BEER;
+        playSfx('dominoTornado', idx);
+        if (navigator.vibrate) navigator.vibrate(25);
 
         const mugCenterX = startX + idx * (mugW + gap) + mugW / 2;
-        spawnBeerSplashes(mugCenterX, mugTopY + 8, m.mixedColor, 14 + requiredTiers * 4);
-      }, idx * 95));
+        spawnSplashes(mugCenterX, mugTopY + 12, topDrink.top, 16 + requiredTiers * 4);
+      }, idx * 105));
     });
 
-    // 연쇄 폭발 완료 후 보너스 지급 & 다음 테이블 세팅
+    // 연쇄 회오리 완료 후 테이블 보너스 지급 & 다음 테이블 세팅
     dominoTimers.push(setTimeout(() => {
       if (isStageEnded) return;
       const vipMult = isVipTable ? 2 : 1;
-      const clearBonus = Math.round((350 * requiredTiers + tableNum * 65) * vipMult * scoreMult);
+      const clearBonus = (450 * requiredTiers + tableNum * 85) * vipMult;
       engine.totalScore += clearBonus;
       engine.updateHud('∞', combo, true);
 
-      const bannerMsg = english
-        ? `🌪️ ${requiredTiers}-TIER DOMINO! +${clearBonus}`
-        : `🌪️ ${requiredTiers}단 무지개 도미노! +${clearBonus}`;
-      spawnFloatMsg(w / 2, mugTopY - 46, bannerMsg, isVipTable ? '#00f3ff' : '#ffeb3b');
+      const bannerMsg = requiredTiers === 2
+        ? (english ? `🌪️ SOMAEK DOMINO! +${clearBonus}` : `🌪️ 황금 쏘맥 도미노 폭발! +${clearBonus}`)
+        : (english ? `🌪️ 3-MIX RAINBOW DOMINO! +${clearBonus}` : `🌪️ 3종 무지개 회오리 도미노! +${clearBonus}`);
+      spawnFloatMsg(w / 2, mugTopY - 38, bannerMsg, isVipTable ? '#00f3ff' : '#ffeb3b');
 
       dominoTimers.push(setTimeout(() => {
         if (!isStageEnded && !isGameOverTransition) {
           setupTable(tableNum + 1);
         }
-      }, 380));
-    }, 430));
+      }, 420));
+    }, 480));
   };
 
   // ==========================================
-  // 7. 원터치 다단 샷잔 투하 로직
+  // 7. 병 위치 포착 홀드(beginPour) & 손 떼기 판정(releasePour)
   // ==========================================
-  const dropShotGlass = () => {
-    if (!isGameActive || isStageEnded || isGameOverTransition || isDominoAnimating) return;
-    if (shotState !== 'SLIDING') return;
+  const getHoveredMug = (w, h) => {
+    const { mugW, gap, startX } = getLayoutMetrics(w, h);
+    let found = null;
+    let bestDist = Infinity;
 
-    shotState = 'DROPPING';
+    mugs.forEach(m => {
+      const mCenterX = startX + m.idx * (mugW + gap) + mugW / 2;
+      const dist = Math.abs(bottleX - mCenterX);
+      // 잔 너비의 절반(넉넉한 판정) 안에 병이 들어와 있는지 확인
+      if (dist <= mugW * 0.54 && dist < bestDist) {
+        bestDist = dist;
+        found = m;
+      }
+    });
+    return found;
+  };
+
+  const beginPour = () => {
+    if (!isGameActive || isStageEnded || isGameOverTransition || isDominoAnimating) return;
+    if (isPouring) return;
+
+    const w = arena.clientWidth || 360;
+    const h = arena.clientHeight || 440;
+    const { mugW, gap, startX, mugTopY } = getLayoutMetrics(w, h);
+
+    const hoveredMug = getHoveredMug(w, h);
+
+    // 1) 허공에서 누른 경우 -> 헛손질 경고 & 콤보 리셋
+    if (!hoveredMug) {
+      combo = 0;
+      engine.updateHud('∞', combo);
+      playSfx('miss');
+      spawnFloatMsg(
+        bottleX,
+        mugTopY - 26,
+        english ? 'AIM OVER A MUG!' : '잔 위에서 누르세요!',
+        '#fb7185'
+      );
+      return;
+    }
+
+    // 2) 이미 현재 층이 완성된 잔 위에서 누른 경우 -> 경고 & 콤보 리셋
+    if (hoveredMug.layers.length > activeTierIdx) {
+      combo = 0;
+      engine.updateHud('∞', combo);
+      playSfx('miss');
+      const mCenterX = startX + hoveredMug.idx * (mugW + gap) + mugW / 2;
+      spawnFloatMsg(
+        mCenterX,
+        mugTopY - 26,
+        english ? 'ALREADY FILLED!' : '이미 채운 잔입니다!',
+        '#fbbf24'
+      );
+      return;
+    }
+
+    // 3) 유효한 미완성 잔 포착 성공! 병을 해당 잔 정중앙에 락온하고 따르기 시작
+    lockedMugIdx = hoveredMug.idx;
+    bottleX = startX + lockedMugIdx * (mugW + gap) + mugW / 2;
+    isPouring = true;
+    startPourSound();
+  };
+
+  const releasePour = () => {
+    if (!isPouring || lockedMugIdx < 0 || !isGameActive || isStageEnded || isGameOverTransition || isDominoAnimating) return;
+
+    const targetIdx = lockedMugIdx;
+    isPouring = false;
+    lockedMugIdx = -1;
+    stopPourSound();
+
+    const w = arena.clientWidth || 360;
+    const h = arena.clientHeight || 440;
+    const { mugW, gap, startX, mugTopY } = getLayoutMetrics(w, h);
+
+    const mug = mugs[targetIdx];
+    const target = mug.targetHeights[activeTierIdx];
+    const diff = mug.currentFill - target;
+    const mCenterX = startX + targetIdx * (mugW + gap) + mugW / 2;
+    const currentDrink = tierRecipes[activeTierIdx];
+    const drinkName = english ? currentDrink.en : currentDrink.ko;
+
+    // 1) 목표 눈금선 구간 내 안착 성공!
+    if (Math.abs(diff) <= targetTolerance) {
+      const isPerfect = Math.abs(diff) <= targetTolerance * 0.42;
+      mug.layers.push({ drink: currentDrink, topRatio: mug.currentFill });
+      mug.bumpY = 7;
+
+      combo++;
+      layersCompletedTotal++;
+      playSfx('lock', combo);
+      if (navigator.vibrate) navigator.vibrate(isPerfect ? 26 : 15);
+
+      const vipMult = isVipTable ? 2 : 1;
+      const tierBonus = activeTierIdx * 45;
+      const gain = ((isPerfect ? 190 : 130) + tierBonus + Math.min(220, combo * 14)) * vipMult;
+      engine.totalScore += gain;
+      engine.updateHud('∞', combo, combo > 1 && combo % 4 === 0);
+
+      const label = isPerfect
+        ? `⚡ ${drinkName} PERFECT! +${gain}`
+        : `${drinkName} GOOD! +${gain}`;
+      spawnFloatMsg(mCenterX, mugTopY - 22, label, isPerfect ? '#00f3ff' : '#4ade80');
+
+      // 현재 층에서 4잔이 모두 완성되었는지 확인!
+      const allMugsDoneForTier = mugs.every(m => m.layers.length > activeTierIdx);
+      if (allMugsDoneForTier) {
+        if (activeTierIdx < requiredTiers - 1) {
+          activeTierIdx++;
+          mugs.forEach(m => { m.retriesLeft = 2; });
+          updateTopHud();
+
+          const nextDrink = tierRecipes[activeTierIdx];
+          const nextName = english ? nextDrink.en : nextDrink.ko;
+          spawnFloatMsg(
+            w / 2,
+            mugTopY - 52,
+            english ? `🍺 NEXT POUR: ${nextName}!` : `🍺 다음 주종 체인지: ${nextName} 따르기!`,
+            nextDrink.top
+          );
+        } else {
+          updateTopHud();
+          triggerDominoTornadoSequence();
+        }
+      } else {
+        updateTopHud();
+      }
+      return;
+    }
+
+    // 2) 눈금선에 못 미쳐 일찍 손을 뗀 경우 (Underfill)
+    if (diff < -targetTolerance) {
+      combo = 0;
+      engine.updateHud('∞', combo);
+      playSfx('underfill');
+
+      if (mug.retriesLeft > 0) {
+        mug.retriesLeft--;
+        spawnFloatMsg(
+          mCenterX,
+          mugTopY - 20,
+          english ? `TOO LOW! CATCH AGAIN (${mug.retriesLeft})` : `부족해요! 다시 맞춰 따르세요 (${mug.retriesLeft})`,
+          '#fbbf24'
+        );
+      } else {
+        triggerGameOver(
+          '정량을 채우지 못했습니다!',
+          'UNDERFILLED THE GOLDEN RATIO!',
+          mCenterX,
+          mugTopY + 30
+        );
+      }
+    }
   };
 
   arena.onpointerdown = (e) => {
     e.preventDefault();
-    dropShotGlass();
+    beginPour();
+  };
+  arena.onpointerup = (e) => {
+    e.preventDefault();
+    releasePour();
+  };
+  arena.onpointercancel = () => {
+    releasePour();
   };
 
   // ==========================================
@@ -496,142 +746,60 @@ GameEngine.registerStage(4, {
       canvas.height = Math.round(h * dpr);
     }
 
-    const { mugW, mugH, gap, startX, mugTopY, railY } = getLayoutMetrics(w, h);
+    const { mugW, mugH, gap, startX, mugTopY, bottleY } = getLayoutMetrics(w, h);
 
-    // 1) 맥주잔 바운스 & 거품 복원
-    mugs.forEach(m => {
-      if (m.bumpY > 0) m.bumpY = Math.max(0, m.bumpY - dt * 36);
-      if (m.foamSurge > 0) m.foamSurge = Math.max(0, m.foamSurge - dt * 2.2);
-    });
-
-    // 2) 샷잔 좌우 이동 / 수직 낙하 물리
+    // 1) 병 이동 또는 락온 푸어링 물리
     if (isGameActive && !isGameOverTransition && !isDominoAnimating) {
-      if (shotState === 'SLIDING') {
-        shotX += shotDir * slideSpeed * dt;
-        const minX = startX + 12;
-        const maxX = startX + MUG_COUNT * mugW + (MUG_COUNT - 1) * gap - 12;
-        if (shotX <= minX) {
-          shotX = minX;
-          shotDir = 1;
-        } else if (shotX >= maxX) {
-          shotX = maxX;
-          shotDir = -1;
+      if (!isPouring) {
+        // 상단 레일 위에서 4개의 잔 범위를 좌우 왕복
+        bottleX += bottleDir * bottleMoveSpeed * dt;
+        const minX = startX + mugW * 0.35;
+        const maxX = startX + MUG_COUNT * mugW + (MUG_COUNT - 1) * gap - mugW * 0.35;
+        if (bottleX <= minX) {
+          bottleX = minX;
+          bottleDir = 1;
+        } else if (bottleX >= maxX) {
+          bottleX = maxX;
+          bottleDir = -1;
         }
-      } else if (shotState === 'DROPPING') {
-        shotY += 1750 * dt;
+      } else if (lockedMugIdx >= 0) {
+        // 락온된 잔에 액체 채우기 & 넘침 판정
+        const mug = mugs[lockedMugIdx];
+        const target = mug.targetHeights[activeTierIdx];
+        const mCenterX = startX + lockedMugIdx * (mugW + gap) + mugW / 2;
 
-        // 현재 shotX 아래에 있는 맥주잔 탐색
-        let landedMug = null;
-        let minCenterDist = Infinity;
-        mugs.forEach(m => {
-          const mCenterX = startX + m.idx * (mugW + gap) + mugW / 2;
-          const dist = Math.abs(shotX - mCenterX);
-          if (dist <= mugW * 0.46 && dist < minCenterDist) {
-            minCenterDist = dist;
-            landedMug = m;
-          }
+        mug.currentFill += pourSpeed * dt;
+        updatePourSound(mug.currentFill / target);
+
+        const currentDrink = tierRecipes[activeTierIdx];
+        const liquidSurfaceY = mugTopY + mugH * (1 - mug.currentFill);
+        streamParticles.push({
+          x: mCenterX + (Math.random() - 0.5) * 3,
+          y: bottleY + 14,
+          targetY: liquidSurfaceY,
+          color: currentDrink.top,
+          alpha: 1.0
         });
 
-        // 목표 충돌 높이 계산 (기존 층수 반영)
-        const existingCount = landedMug ? landedMug.shots.length : 0;
-        const targetY = landedMug
-          ? (mugTopY - 13 - existingCount * SHOT_HEIGHT)
-          : (mugTopY + 8);
-
-        if (shotY >= targetY) {
-          if (landedMug && landedMug.shots.length < requiredTiers) {
-            // 다단 적층 성공!
-            const mCenterX = startX + landedMug.idx * (mugW + gap) + mugW / 2;
-            const prevOffset = landedMug.shots.length > 0
-              ? landedMug.shots[landedMug.shots.length - 1].offsetX
-              : 0;
-            const targetCenterX = mCenterX + prevOffset;
-            const offset = shotX - targetCenterX;
-            const isPerfect = Math.abs(offset) <= 10;
-
-            landedMug.shots.push({
-              type: currentShotType,
-              offsetX: prevOffset + offset * 0.35
-            });
-            landedMug.bumpY = 6;
-
-            combo++;
-            shotsStackedTotal++;
-            playSfx('rim', combo);
-            if (navigator.vibrate) navigator.vibrate(isPerfect ? 26 : 16);
-
-            const vipMult = isVipTable ? 2 : 1;
-            const tierBonus = (landedMug.shots.length - 1) * 35;
-            const rawGain = ((isPerfect ? 170 : 115) + tierBonus + Math.min(200, combo * 12)) * vipMult;
-            const gain = Math.round(rawGain * scoreMult);
-            engine.totalScore += gain;
-            engine.updateHud('∞', combo, combo > 1 && combo % 4 === 0);
-            updateTopHud();
-
-            const drinkName = english ? currentShotType.en : currentShotType.ko;
-            const label = isPerfect
-              ? `⚡ ${drinkName} PERFECT! +${gain}`
-              : `${drinkName} +${gain}`;
-            spawnFloatMsg(mCenterX, targetY - 24, label, isPerfect ? '#00f3ff' : '#4ade80');
-
-            // 4잔 모두 목표 단수(requiredTiers)까지 찼는지 확인!
-            const allCompleted = mugs.every(m => m.shots.length >= requiredTiers);
-            if (allCompleted) {
-              shotState = 'SLIDING';
-              shotY = railY;
-              triggerDominoChainSequence();
-            } else {
-              resetShotToRail();
-            }
-          } else {
-            // 실패: 이미 목표 단수가 꽉 찬 잔에 투하 OR 허공 추락!
-            const isFullTower = Boolean(landedMug && landedMug.shots.length >= requiredTiers);
-
-            if (shieldCharges > 0) {
-              const targetMug = mugs.find(m => m.shots.length < requiredTiers);
-              if (targetMug) {
-                shieldCharges--;
-                const sBadge = document.getElementById('s4-shield-badge');
-                if (sBadge) sBadge.innerText = '';
-
-                const prevOffset = targetMug.shots.length > 0
-                  ? targetMug.shots[targetMug.shots.length - 1].offsetX
-                  : 0;
-                targetMug.shots.push({
-                  type: currentShotType,
-                  offsetX: prevOffset
-                });
-                targetMug.bumpY = 8;
-                combo++;
-                shotsStackedTotal++;
-                playSfx('dominoSplash', 3);
-                if (navigator.vibrate) navigator.vibrate([30, 20, 50]);
-
-                const mCenterX = startX + targetMug.idx * (mugW + gap) + mugW / 2;
-                spawnFloatMsg(mCenterX, mugTopY - 36, english ? '🐌 SNAIL SHIELD SAVED!' : '🐌 달팽이 방패 보정!', '#00ff66');
-                updateTopHud();
-
-                if (mugs.every(m => m.shots.length >= requiredTiers)) {
-                  shotState = 'SLIDING';
-                  shotY = railY;
-                  triggerDominoChainSequence();
-                } else {
-                  resetShotToRail();
-                }
-              }
-            } else {
-              const failKo = isFullTower
-                ? `이미 ${requiredTiers}단 완성된 잔입니다!`
-                : '맥주잔을 빗나가 깨졌습니다!';
-              const failEn = isFullTower
-                ? `MUG ALREADY AT ${requiredTiers} TIERS!`
-                : 'MISSED THE BEER MUG!';
-              triggerDominoGameOver(failKo, failEn, shotX, targetY);
-            }
-          }
+        if (mug.currentFill > target + overflowMargin) {
+          triggerGameOver(
+            '목표 눈금선을 넘쳐 흘렀습니다!',
+            'OVERFLOWED THE TARGET LINE!',
+            mCenterX,
+            mugTopY
+          );
         }
       }
     }
+
+    const targetTilt = isPouring ? -0.78 : 0;
+    bottleTilt += (targetTilt - bottleTilt) * Math.min(1, dt * 18);
+
+    // 2) 맥주잔 바운스 & 회오리 애니메이션 업데이트
+    mugs.forEach(m => {
+      if (m.bumpY > 0) m.bumpY = Math.max(0, m.bumpY - dt * 36);
+      if (m.swirlPhase > 0) m.swirlPhase += dt * 12;
+    });
 
     // ==========================================
     // 캔버스 그리기 시작
@@ -640,33 +808,35 @@ GameEngine.registerStage(4, {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
 
-    // A) 상단 이동 레일 선
+    // A) 상단 병 이동 레일 가이드 선
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(startX, railY);
-    ctx.lineTo(startX + MUG_COUNT * mugW + (MUG_COUNT - 1) * gap, railY);
+    ctx.moveTo(startX, bottleY);
+    ctx.lineTo(startX + MUG_COUNT * mugW + (MUG_COUNT - 1) * gap, bottleY);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 2;
-    ctx.setLineDash([6, 6]);
+    ctx.setLineDash([5, 5]);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
 
-    // B) 수직 점선 조준 가이드라인
-    if (!isGameOverTransition && !isDominoAnimating && shotState === 'SLIDING') {
+    // B) 병 아래 수직 조준 가이드선 (이동 중일 때 어느 잔 위인지 직관적으로 표시)
+    const hoveredMug = !isPouring ? getHoveredMug(w, h) : mugs[lockedMugIdx];
+    if (!isGameOverTransition && !isDominoAnimating) {
+      const canPourHere = hoveredMug && hoveredMug.layers.length <= activeTierIdx;
       ctx.save();
       ctx.beginPath();
-      ctx.setLineDash([4, 6]);
-      ctx.moveTo(shotX, shotY + 18);
-      ctx.lineTo(shotX, mugTopY - 12);
-      ctx.strokeStyle = 'rgba(0, 243, 255, 0.38)';
+      ctx.setLineDash([4, 5]);
+      ctx.moveTo(bottleX, bottleY + 18);
+      ctx.lineTo(bottleX, mugTopY - 8);
+      ctx.strokeStyle = canPourHere ? 'rgba(0, 243, 255, 0.55)' : 'rgba(255, 255, 255, 0.18)';
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
     }
 
-    // C) 하단 네온 바 테이블 받침대
+    // C) 중앙 바 테이블 받침대
     const tableY = mugTopY + mugH + 4;
     ctx.save();
     ctx.fillStyle = '#1e1b18';
@@ -676,159 +846,224 @@ GameEngine.registerStage(4, {
     ctx.strokeRect(10, tableY, w - 20, 14);
     ctx.restore();
 
-    // D) 샷잔 그리기 헬퍼 (주종별 컬러 반영)
-    const drawShotGlass = (cx, cy, shotType, tilt = 0, submerged = false, showLabel = false) => {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(tilt);
-      if (submerged) ctx.globalAlpha = 0.78;
+    // D) 4개의 맥주잔 & 잔별 고유 목표 눈금선 + 다층 레이어 렌더링
+    const activeDrink = tierRecipes[activeTierIdx] || DRINKS.SOJU;
 
-      const sw = 28;
-      const sh = 26;
-
-      // 유리잔 외곽
-      ctx.beginPath();
-      ctx.moveTo(-sw / 2, -sh / 2);
-      ctx.lineTo(sw / 2, -sh / 2);
-      ctx.lineTo(sw * 0.38, sh / 2);
-      ctx.lineTo(-sw * 0.38, sh / 2);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-      ctx.fill();
-      ctx.strokeStyle = shotType.rim;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // 음료 액체 (콜라/복분자/석류/소주/꿀/복숭아)
-      ctx.beginPath();
-      ctx.moveTo(-sw * 0.43, -sh * 0.15);
-      ctx.lineTo(sw * 0.43, -sh * 0.15);
-      ctx.lineTo(sw * 0.35, sh * 0.44);
-      ctx.lineTo(-sw * 0.35, sh * 0.44);
-      ctx.closePath();
-      ctx.fillStyle = shotType.liquid;
-      ctx.fill();
-
-      // 레일 위에서 현재 주종 이름 태그 표시
-      if (showLabel) {
-        const tagText = english ? shotType.en : shotType.ko;
-        ctx.font = '900 11px "Noto Sans KR", sans-serif';
-        const textW = ctx.measureText(tagText).width + 12;
-        ctx.fillStyle = 'rgba(5, 7, 15, 0.88)';
-        ctx.beginPath();
-        ctx.roundRect(-textW / 2, -sh / 2 - 20, textW, 16, 6);
-        ctx.fill();
-        ctx.strokeStyle = shotType.rim;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(tagText, 0, -sh / 2 - 12);
-      }
-
-      ctx.restore();
-    };
-
-    // E) 4개의 맥주잔 & 다단 샷잔 타워 렌더링
-    mugs.forEach(m => {
-      const mx = startX + m.idx * (mugW + gap);
+    mugs.forEach((m, idx) => {
+      const mx = startX + idx * (mugW + gap);
       const my = mugTopY + m.bumpY;
       const mCenterX = mx + mugW / 2;
-      const isFull = m.shots.length >= requiredTiers;
+      const isLayerDone = m.layers.length > activeTierIdx;
+      const isHoveredValid = (!isDominoAnimating && !isGameOverTransition && hoveredMug && hoveredMug.idx === idx && !isLayerDone);
+      const isLockedTarget = (isPouring && lockedMugIdx === idx);
+      const mugTargetRatio = m.targetHeights[activeTierIdx];
 
       ctx.save();
+
       // 맥주잔 손잡이
       ctx.beginPath();
       ctx.roundRect(mx + mugW - 3, my + mugH * 0.24, 11, mugH * 0.48, [0, 8, 8, 0]);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // 맥주잔 몸통
+      // 맥주잔 유리 배경
       ctx.beginPath();
-      ctx.roundRect(mx, my, mugW, mugH, [2, 2, 12, 12]);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.roundRect(mx, my, mugW, mugH, [3, 3, 12, 12]);
+      ctx.fillStyle = (isLockedTarget || isHoveredValid)
+        ? 'rgba(0, 243, 255, 0.12)'
+        : 'rgba(255, 255, 255, 0.05)';
       ctx.fill();
 
       ctx.save();
       ctx.clip();
 
-      // 맥주 액체 (도미노 빠진 후에는 섞인 주종 컬러로 그라데이션!)
-      const beerLevel = m.submerged ? 0.90 : 0.72;
-      const beerH = mugH * beerLevel;
-      const beerY = my + mugH - beerH;
+      if (m.mixed) {
+        // 도미노 회오리 완성 후: 쏘맥/무지개 그라데이션 회오리로 섞임
+        const totalH = mugH * m.currentFill;
+        const topY = my + mugH - totalH;
+        const mixGrad = ctx.createLinearGradient(mx, topY, mx + mugW, my + mugH);
+        mixGrad.addColorStop(0, tierRecipes[tierRecipes.length - 1].top);
+        mixGrad.addColorStop(0.5, tierRecipes[0].top);
+        mixGrad.addColorStop(1, '#facc15');
+        ctx.fillStyle = mixGrad;
+        ctx.fillRect(mx, topY, mugW, totalH);
 
-      const grad = ctx.createLinearGradient(0, beerY, 0, my + mugH);
-      if (m.submerged) {
-        grad.addColorStop(0, '#fef08a');
-        grad.addColorStop(0.45, m.mixedColor);
-        grad.addColorStop(1, '#1e1b4b');
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.lineWidth = 2.5;
+        for (let s = 0; s < 3; s++) {
+          const sy = topY + (totalH * (s + 0.5)) / 3;
+          const wave = Math.sin(m.swirlPhase + s * 1.5) * 10;
+          ctx.beginPath();
+          ctx.ellipse(mCenterX + wave * 0.3, sy, mugW * 0.36, 6, 0, 0, TWO_PI);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(mx, topY - 4, mugW, 14);
       } else {
-        grad.addColorStop(0, '#fde047');
-        grad.addColorStop(1, '#d97706');
-      }
-      ctx.fillStyle = grad;
-      ctx.fillRect(mx, beerY, mugW, beerH);
+        // 1) 이미 확정된 아래층 레이어들
+        let prevBottomRatio = 0;
+        m.layers.forEach(layer => {
+          const layerBottomY = my + mugH * (1 - prevBottomRatio);
+          const layerTopY = my + mugH * (1 - layer.topRatio);
+          const layerH = layerBottomY - layerTopY;
 
-      // 하얀 맥주 거품 헤드
-      const foamH = 11 + m.foamSurge * 12;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(mx, beerY - 4, mugW, foamH);
+          const grad = ctx.createLinearGradient(0, layerTopY, 0, layerBottomY);
+          grad.addColorStop(0, layer.drink.top);
+          grad.addColorStop(1, layer.drink.bottom);
+          ctx.fillStyle = grad;
+          ctx.fillRect(mx, layerTopY, mugW, layerH);
 
-      // 도미노로 빠진 샷잔들은 맥주잔 내부 하단에 표시
-      if (m.submerged) {
-        m.shots.forEach((s, sIdx) => {
-          drawShotGlass(
-            mCenterX + (sIdx - 0.5) * 8,
-            my + mugH - 16 - sIdx * 10,
-            s.type,
-            0.25 * (sIdx % 2 === 0 ? 1 : -1),
-            true,
-            false
-          );
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.fillRect(mx, layerTopY, mugW, 1.5);
+
+          prevBottomRatio = layer.topRatio;
         });
+
+        // 2) 현재 채우고 있는 활성 층
+        if (m.currentFill > prevBottomRatio) {
+          const activeBottomY = my + mugH * (1 - prevBottomRatio);
+          const activeTopY = my + mugH * (1 - m.currentFill);
+          const activeH = activeBottomY - activeTopY;
+
+          const grad = ctx.createLinearGradient(0, activeTopY, 0, activeBottomY);
+          grad.addColorStop(0, activeDrink.top);
+          grad.addColorStop(1, activeDrink.bottom);
+          ctx.fillStyle = grad;
+          ctx.fillRect(mx, activeTopY, mugW, activeH);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.fillRect(mx, activeTopY - 2, mugW, 4);
+        }
       }
+
+      // 3) 각 잔마다 다른 목표 눈금선(Golden Zone) & 미래 층 미리보기 눈금
+      if (!m.mixed && !isLayerDone) {
+        const targetLineY = my + mugH * (1 - mugTargetRatio);
+        const zoneTopY = my + mugH * (1 - (mugTargetRatio + targetTolerance));
+        const zoneBottomY = my + mugH * (1 - (mugTargetRatio - targetTolerance));
+
+        ctx.fillStyle = (isLockedTarget || isHoveredValid)
+          ? 'rgba(0, 243, 255, 0.25)'
+          : 'rgba(255, 255, 255, 0.10)';
+        ctx.fillRect(mx, zoneTopY, mugW, zoneBottomY - zoneTopY);
+
+        ctx.beginPath();
+        ctx.setLineDash([4, 3]);
+        ctx.moveTo(mx + 2, targetLineY);
+        ctx.lineTo(mx + mugW - 2, targetLineY);
+        ctx.strokeStyle = (isLockedTarget || isHoveredValid) ? '#00f3ff' : 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = (isLockedTarget || isHoveredValid) ? 2.2 : 1.4;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 미래 층 목표선 미리보기
+        for (let futureT = activeTierIdx + 1; futureT < requiredTiers; futureT++) {
+          const fY = my + mugH * (1 - m.targetHeights[futureT]);
+          ctx.beginPath();
+          ctx.setLineDash([2, 4]);
+          ctx.moveTo(mx + 4, fY);
+          ctx.lineTo(mx + mugW - 4, fY);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 빨간 오버플로우 한계선
+        if (isLockedTarget || isHoveredValid) {
+          const overflowY = my + mugH * (1 - (mugTargetRatio + overflowMargin));
+          ctx.beginPath();
+          ctx.moveTo(mx + 2, overflowY);
+          ctx.lineTo(mx + mugW - 2, overflowY);
+          ctx.strokeStyle = 'rgba(255, 0, 85, 0.85)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+      }
+
       ctx.restore();
 
       // 맥주잔 외곽 테두리
       ctx.beginPath();
-      ctx.roundRect(mx, my, mugW, mugH, [2, 2, 12, 12]);
-      ctx.strokeStyle = isFull
-        ? (m.submerged ? '#00f3ff' : '#4ade80')
-        : (isVipTable ? '#ffeb3b' : 'rgba(255, 255, 255, 0.85)');
-      ctx.lineWidth = isFull ? 3 : 2.5;
+      ctx.roundRect(mx, my, mugW, mugH, [3, 3, 12, 12]);
+      ctx.strokeStyle = isLayerDone
+        ? '#4ade80'
+        : ((isLockedTarget || isHoveredValid) ? '#00f3ff' : 'rgba(255, 255, 255, 0.65)');
+      ctx.lineWidth = (isLockedTarget || isHoveredValid) ? 3 : 2;
       ctx.stroke();
 
-      // 테두리 위에 1단 -> 2단 -> 3단으로 쌓인 샷잔 타워 렌더링
-      if (!m.submerged) {
-        m.shots.forEach((s, tierIdx) => {
-          const stackY = my - 13 - tierIdx * SHOT_HEIGHT;
-          drawShotGlass(mCenterX + s.offsetX, stackY, s.type, s.offsetX * 0.02, false, false);
-        });
-      }
-
-      // 하단 테이블 바 위에 각 잔의 적층 진행도 점(● ○) 표시
+      // 하단 테이블 바 위에 층별 진행도 점(● ○) 표시
       const dotSpacing = 12;
       const dotsStartX = mCenterX - ((requiredTiers - 1) * dotSpacing) / 2;
       for (let t = 0; t < requiredTiers; t++) {
-        const filled = t < m.shots.length;
+        const filled = t < m.layers.length;
         ctx.beginPath();
         ctx.arc(dotsStartX + t * dotSpacing, tableY + 7, 3.5, 0, TWO_PI);
-        ctx.fillStyle = filled ? '#4ade80' : 'rgba(255, 255, 255, 0.25)';
+        ctx.fillStyle = filled ? (tierRecipes[t]?.top || '#4ade80') : 'rgba(255, 255, 255, 0.25)';
         ctx.fill();
       }
 
       ctx.restore();
     });
 
-    // F) 상단 레일에서 이동하거나 낙하 중인 현재 샷잔
-    if (!isGameOverTransition && !isDominoAnimating) {
-      drawShotGlass(shotX, shotY, currentShotType, 0, false, shotState === 'SLIDING');
+    // E) 쏟아지는 음료 액체 줄기 렌더링
+    for (let i = streamParticles.length - 1; i >= 0; i--) {
+      const sp = streamParticles[i];
+      sp.alpha -= 6.5 * dt;
+      if (sp.alpha <= 0) {
+        streamParticles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, sp.alpha);
+      ctx.strokeStyle = sp.color;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sp.x, sp.y);
+      ctx.lineTo(sp.x, Math.max(sp.y + 8, sp.targetY));
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // G) 무지개 거품 물방울 스플래시 파티클
+    // F) 상단 주류 병 & 현재 주종 라벨 렌더링
+    if (!isGameOverTransition && !isDominoAnimating) {
+      ctx.save();
+      ctx.translate(bottleX + (isPouring ? 26 : 0), bottleY);
+      ctx.rotate(bottleTilt);
+
+      ctx.fillStyle = activeDrink.bottle;
+      ctx.beginPath();
+      ctx.roundRect(-11, -18, 22, 36, 5);
+      ctx.fill();
+      ctx.strokeStyle = activeDrink.top;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = activeDrink.top;
+      ctx.fillRect(-5, -30, 10, 13);
+      ctx.restore();
+
+      const tagText = english ? activeDrink.en : activeDrink.ko;
+      ctx.font = '900 11px "Noto Sans KR", sans-serif';
+      const textW = ctx.measureText(tagText).width + 14;
+      ctx.fillStyle = 'rgba(5, 7, 15, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(bottleX - textW / 2, bottleY - 46, textW, 18, 7);
+      ctx.fill();
+      ctx.strokeStyle = activeDrink.top;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tagText, bottleX, bottleY - 37);
+    }
+
+    // G) 회오리 스플래시 파티클
     for (let i = splashes.length - 1; i >= 0; i--) {
       const sp = splashes[i];
       sp.x += sp.vx * dt;
@@ -853,7 +1088,7 @@ GameEngine.registerStage(4, {
   };
 
   // ==========================================
-  // 9. 4.6초 오프닝 컷신 실행
+  // 9. 오프닝 컷신 실행
   // ==========================================
   const beginGameplay = () => {
     if (isGameActive || isStageEnded) return;
@@ -862,7 +1097,7 @@ GameEngine.registerStage(4, {
     const cs = document.getElementById('s4-cutscene');
     if (cs) cs.remove();
 
-    playSfx('rim', 3);
+    playSfx('lock', 3);
     setupTable(1);
     lastFrameTime = 0;
     rafId = requestAnimationFrame(renderLoop);
@@ -883,11 +1118,11 @@ GameEngine.registerStage(4, {
       const b2 = document.getElementById('s4-cs-beat2');
       if (b1) b1.classList.add('hidden');
       if (b2) b2.classList.remove('hidden');
-    }, 2200));
+    }, 2000));
 
     cutsceneTimers.push(setTimeout(() => {
       beginGameplay();
-    }, 4600));
+    }, 4200));
   } else {
     beginGameplay();
   }

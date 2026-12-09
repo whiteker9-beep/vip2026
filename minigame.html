@@ -285,8 +285,24 @@
     .podium-card.rank-1 { border-color: #facc15; padding: 14px 6px; }
     .podium-card.rank-2 { border-color: #cbd5e1; }
     .podium-card.rank-3 { border-color: #d97706; }
-    .podium-medal { font-size: 1.4rem; line-height: 1; margin-bottom: 4px; }
-    .podium-nick { width: 100%; font-size: 0.8rem; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+    .podium-medal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 1.25rem;
+  line-height: 1;
+  margin-bottom: 5px;
+}
+.podium-rank-label {
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+}
+.podium-card.rank-1 .podium-rank-label { color: #facc15; }
+.podium-card.rank-2 .podium-rank-label { color: #e2e8f0; }
+.podium-card.rank-3 .podium-rank-label { color: #f59e0b; }
+.podium-nick { width: 100%; font-size: 0.8rem; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
     .podium-score { font-family: monospace; font-size: 0.8rem; font-weight: 900; color: var(--neon-green); }
 
     .rank-section {

@@ -622,21 +622,21 @@ const GameEngine = (() => {
         if (podiumGrid) {
           if (list.length > 0) {
             const slots = [
-              { idx: 1, medal: '🥈', cls: 'rank-2' },
-              { idx: 0, medal: '🥇', cls: 'rank-1' },
-              { idx: 2, medal: '🥉', cls: 'rank-3' }
+              { idx: 1, medal: '🥈', label: english ? '2ND' : '2등', cls: 'rank-2' },
+              { idx: 0, medal: '🥇', label: english ? '1ST' : '1등', cls: 'rank-1' },
+              { idx: 2, medal: '🥉', label: english ? '3RD' : '3등', cls: 'rank-3' }
             ];
             podiumGrid.innerHTML = slots.map(s => {
               const item = list[s.idx];
               if (!item) {
                 return `<div class="podium-card ${s.cls}" style="opacity:0.35;">
-                  <div class="podium-medal">${s.medal}</div>
+                  <div class="podium-medal">${s.medal} <span class="podium-rank-label">${s.label}</span></div>
                   <div class="podium-nick">-</div>
                   <div class="podium-score">0</div>
                 </div>`;
               }
               return `<div class="podium-card ${s.cls}">
-                <div class="podium-medal">${s.medal}</div>
+                <div class="podium-medal">${s.medal} <span class="podium-rank-label">${s.label}</span></div>
                 <div class="podium-nick">${escapeHtml(item.nickname)}</div>
                 <div class="podium-score">${Number(item.score).toLocaleString()}</div>
               </div>`;
@@ -646,15 +646,21 @@ const GameEngine = (() => {
           }
         }
 
-        const tableRows = list.length > 3
-          ? list.slice(3).map((r, idx) => ({ rank: idx + 4, ...r }))
-          : list.map((r, idx) => ({ rank: idx + 1, ...r }));
+        // 1등부터 전체(최대 10등) 리스트를 그대로 사용
+        const tableRows = list.map((r, idx) => ({ rank: idx + 1, ...r }));
 
         if (lobbyBody) {
           lobbyBody.innerHTML = tableRows.map(r => {
             const isMe = myNick && String(r.nickname).trim() === myNick;
+            const rankBadge = r.rank === 1 ? '🥇 1등'
+              : r.rank === 2 ? '🥈 2등'
+              : r.rank === 3 ? '🥉 3등'
+              : `#${r.rank}`;
+
             return `<tr class="${isMe ? 'my-row' : ''}">
-              <td style="color:#9ca3af; font-family:monospace;">#${r.rank}</td>
+              <td style="color:${r.rank <= 3 ? '#ffeb3b' : '#9ca3af'}; font-family:monospace;">
+                ${english && r.rank <= 3 ? (r.rank === 1 ? '🥇 1ST' : r.rank === 2 ? '🥈 2ND' : '🥉 3RD') : rankBadge}
+              </td>
               <td>${escapeHtml(r.nickname)} ${isMe ? '<span style="font-size:0.68rem; background:#00f3ff; color:#000; padding:1px 5px; border-radius:4px; margin-left:4px;">ME</span>' : ''}</td>
               <td style="color:#4ade80; text-align:right; font-family:monospace;">${Number(r.score).toLocaleString()}</td>
             </tr>`;
