@@ -362,7 +362,9 @@ GameEngine.registerStage(2, {
   // 6. 충돌 게임 오버 & 침 발사 로직
   // ==========================================
   const triggerCollisionGameOver = (impactX, impactY) => {
+    if (isGameOverTransition || isStageEnded) return; // 중복 호출 즉시 차단
     isGameOverTransition = true;
+    flyingPin = null; // 날아가던 침 즉시 제거
     playSfx('gameover');
     if (navigator.vibrate) navigator.vibrate([90, 40, 150]);
     engine.triggerShake();
@@ -394,12 +396,13 @@ GameEngine.registerStage(2, {
     `;
     fxLayer.appendChild(banner);
 
-    setTimeout(() => {
+    const endTimer = setTimeout(() => {
       if (!isStageEnded) {
         window._stage2Cleanup();
         engine.nextStageOrEnd();
       }
     }, 1050);
+    cutsceneTimers.push(endTimer); // 재시작 시 타이머가 겹치지 않도록 배열에 등록
   };
 
   const shootNeedle = () => {
@@ -499,8 +502,9 @@ GameEngine.registerStage(2, {
           playSfx('stick', combo);
           if (navigator.vibrate) navigator.vibrate(18);
 
-          const waveMult = isVipWave ? 2 : 1;
-          const rawGain = (110 + Math.min(220, combo * 12)) * waveMult;
+          // 명중 기본 점수 (기존 110 + combo*12 -> 80 + combo*6으로 조정)
+          const waveMult = isVipWave ? 1.5 : 1;
+          const rawGain = (80 + Math.min(120, combo * 6)) * waveMult;
           const gain = Math.round(rawGain * scoreMult);
           engine.totalScore += gain;
           engine.updateHud('∞', combo, combo > 1 && combo % 5 === 0);
@@ -508,13 +512,14 @@ GameEngine.registerStage(2, {
 
           spawnFloatMsg(cx + 42, impactY + 20, `+${gain}`, isVipWave ? '#00f3ff' : '#4ade80');
 
-          // 웨이브 목표 개수 모두 꽂았을 때!
+          // 웨이브 목표 개수 모두 꽂았을 때
           if (needlesRemaining <= 0) {
             isWaveTransition = true;
             playSfx('waveClear');
             if (navigator.vibrate) navigator.vibrate([35, 25, 60]);
 
-            const clearBonus = Math.round((250 + waveNum * 50) * waveMult * scoreMult);
+            // 웨이브 클리어 보너스 (기존 250 + waveNum*50 -> 150 + waveNum*30으로 조정)
+            const clearBonus = Math.round((150 + waveNum * 30) * waveMult * scoreMult);
             engine.totalScore += clearBonus;
             engine.updateHud('∞', combo, true);
 

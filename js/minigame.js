@@ -20,7 +20,6 @@ const GameEngine = (() => {
   const stageList = document.getElementById('stage-list');
   const playArea = document.getElementById('play-area');
   
-  const timeVal = document.getElementById('time-val');
   const scoreVal = document.getElementById('score-val');
   const comboVal = document.getElementById('combo-val');
   const comboToast = document.getElementById('combo-toast');
@@ -190,7 +189,6 @@ const GameEngine = (() => {
       const glow = brief.glowColor || 'rgba(0, 243, 255, 0.3)';
       const tint = brief.tintColor || 'rgba(0, 243, 255, 0.12)';
 
-      const bestScore = localStorage.getItem(`vip2026_best_${num}`) || 0;
       const isSelected = currentStageNum === num;
       const isExpanded = (expandedStageNum === num) && Boolean(brief.story);
       
@@ -206,7 +204,6 @@ const GameEngine = (() => {
           <div class="stage-title">${ui.title}</div>
           <div class="stage-sub">${english ? ui.subEn : ui.subKo}</div>
         </div>
-        <div class="stage-best">Best<br/>${Number(bestScore).toLocaleString()}</div>
         <i class="fas fa-chevron-down stage-toggle-chevron"></i>
       `;
 
@@ -273,9 +270,6 @@ const GameEngine = (() => {
     const ui = stageUI[stageNum];
     playArea.innerHTML = '';
     updateHud('∞', 0);
-
-    const cdObj = document.getElementById('countdown-overlay');
-    if (cdObj) cdObj.classList.add('hidden');
 
     const titleText = english ? (cfg.title || ui.title) : (cfg.titleKo || cfg.title || ui.title);
     const descText = english ? (cfg.descEn || '') : (cfg.descKo || cfg.descEn || '');
@@ -413,27 +407,15 @@ const GameEngine = (() => {
     timerInterval = null;
   };
 
-  const updateHud = (time, combo, showComboEffect = false) => {
-    timeVal.innerText = time;
-    timeVal.style.color = '#facc15';
-    scoreVal.innerText = totalScore.toLocaleString();
-    comboVal.innerText = combo;
+  // 기존 스테이지 코드(updateHud('∞', combo))와 호환되도록 첫 번째 인자(_)는 무시
+  const updateHud = (_, combo, showComboEffect = false) => {
+    if (scoreVal) scoreVal.innerText = totalScore.toLocaleString();
+    if (comboVal) comboVal.innerText = combo;
     if (showComboEffect && combo > 1) triggerComboToast(`${combo} COMBO!`);
   };
 
-  const updateCountdown = (timeLeft) => {
-    if (typeof timeLeft !== 'number') {
-      timeVal.style.color = '#facc15';
-      return;
-    }
-    if (timeLeft <= 5 && timeLeft > 0) {
-      timeVal.style.color = '#ef4444';
-      timeVal.style.transform = 'scale(1.3)';
-      setTimeout(() => timeVal.style.transform = 'scale(1)', 200);
-    } else {
-      timeVal.style.color = '#facc15';
-    }
-  };
+  // 기존 호출부 에러 방지용 빈 함수 유지
+  const updateCountdown = () => {};
 
   const triggerComboToast = (text) => {
     comboToast.innerText = text;

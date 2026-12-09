@@ -207,7 +207,6 @@
     .stage-info { display: flex; flex-direction: column; flex: 1; text-align: left; min-width: 0; }
     .stage-title { font-size: 0.98rem; font-weight: 900; color: #fff; margin-bottom: 3px; }
     .stage-sub { font-size: 0.8rem; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .stage-best { font-size: 0.82rem; font-weight: 900; color: var(--neon-green); margin-left: 8px; text-align: right; flex-shrink: 0; }
     .stage-toggle-chevron {
       margin-left: 10px; color: var(--text-muted); font-size: 0.8rem;
       transition: transform 0.2s ease; flex-shrink: 0;
@@ -520,7 +519,7 @@
     </button>
   </div>
 
-  <!-- 3. 인게임 화면 -->
+ <!-- 3. 인게임 화면 -->
   <div id="screen-game" class="screen" style="padding:0;">
     <div class="ingame-topbar">
       <span id="ingame-stage-progress" style="font-size:0.8rem; font-weight:900; color:var(--neon-cyan);">
@@ -531,13 +530,17 @@
       </button>
     </div>
     <div id="hud">
-      <div class="hud-box"><span class="hud-label">TIME</span><span class="hud-value" id="time-val" style="color:var(--neon-yellow);">∞</span></div>
-      <div class="hud-box" style="align-items:center;"><span class="hud-label">COMBO</span><span class="hud-value" id="combo-val" style="color:var(--neon-cyan);">0</span></div>
-      <div class="hud-box" style="align-items:flex-end;"><span class="hud-label">SCORE</span><span class="hud-value" id="score-val" style="color:var(--neon-green);">0</span></div>
+      <div class="hud-box">
+        <span class="hud-label">COMBO</span>
+        <span class="hud-value" id="combo-val" style="color:var(--neon-cyan);">0</span>
+      </div>
+      <div class="hud-box" style="align-items:flex-end;">
+        <span class="hud-label">SCORE</span>
+        <span class="hud-value" id="score-val" style="color:var(--neon-green);">0</span>
+      </div>
     </div>
     <div id="play-area"></div>
     <div id="combo-toast">🔥 COMBO!</div>
-    <div id="countdown-overlay" class="hidden">3</div>
   </div>
 
   <!-- 4. 결과 & 다음 스토리 전환 화면 -->
