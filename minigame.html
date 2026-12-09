@@ -873,7 +873,7 @@
     const nickInput = document.getElementById('nickname');
     const nick = nickInput ? nickInput.value.trim() : '';
     if (!nick) {
-      alert(consoleLang === 'ko' ? "참가자 닉네임을 입력해주세요!" : "Please enter your nickname!");
+      alert(consoleLang === 'ko' ? "참가자 닉네임을 입력해주세요! EX: 병장지연" : "Please enter your nickname!");
       if (nickInput) nickInput.focus();
       return;
     }
