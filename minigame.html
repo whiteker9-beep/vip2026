@@ -605,6 +605,15 @@
 </script>
 
 <script>
+  const DATA_VERSION = '2026_party_v1';
+  if (localStorage.getItem('khunters_data_ver') !== DATA_VERSION) {
+    for (let i = 1; i <= 5; i++) localStorage.removeItem(`vip2026_best_${i}`);
+    localStorage.removeItem('khunters_cleared_stages');
+    localStorage.setItem('khunters_data_ver', DATA_VERSION);
+  }
+  const filteredBuffs = JSON.parse(localStorage.getItem('khunters_buffs') || '[]')
+    .filter(b => b.id !== 'code_PX26');
+  localStorage.setItem('khunters_buffs', JSON.stringify(filteredBuffs));
   const STAGE_BRIEFINGS = {
     1: {
       avatarKey: "miyoung",

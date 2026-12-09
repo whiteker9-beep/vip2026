@@ -436,12 +436,7 @@ const GameEngine = (() => {
     clearLoops();
     const english = isEn();
     
-    let finalScore = totalScore;
-    if (currentStageNum === 3) {
-      finalScore = Math.round(finalScore * getSavedMultiplier());
-    }
-
-    totalScore = finalScore;
+    const finalScore = totalScore;
     campaignScore += finalScore;
 
     const clearedList = JSON.parse(localStorage.getItem('khunters_cleared_stages') || '[]');

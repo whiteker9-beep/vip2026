@@ -378,6 +378,7 @@ GameEngine.registerStage(3, {
   };
 
   const triggerTowerFallGameOver = (missedMover, side) => {
+    if (isGameOverTransition || isStageEnded) return; // 중복 호출 차단
     isGameOverTransition = true;
     playSfx('gameover');
     if (navigator.vibrate) navigator.vibrate([80, 40, 140]);
@@ -404,12 +405,13 @@ GameEngine.registerStage(3, {
     `;
     fxLayer.appendChild(banner);
 
-    setTimeout(() => {
+    const endTimer = setTimeout(() => {
       if (!isStageEnded) {
         window._stage3Cleanup();
         engine.nextStageOrEnd();
       }
     }, 1050);
+    cutsceneTimers.push(endTimer);
   };
 
   const dropCurrentBlock = () => {
