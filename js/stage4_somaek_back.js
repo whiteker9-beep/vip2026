@@ -1,5 +1,5 @@
 GameEngine.registerStage(4, {
-  badge: "STAGE 4 · SOMAEK & MZ (Jim의 무빙 푸어링 쏘맥 도미노)",
+  badge: "STAGE 4 · SOMAEK (Jim의 무빙 푸어링 쏘맥 도미노)",
   title: "Moving Bottle Pour: Catch & Fill Each Mug!",
   titleKo: "Jim의 소맥 폭주: 술잔 황금비율 채우기!",
   ruleEn: "Hold Over Mug to Pour Up to the Glowing Line!",

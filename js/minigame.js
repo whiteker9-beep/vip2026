@@ -56,7 +56,7 @@ const GameEngine = (() => {
     },
     4: {
       icon: '🍻',
-      title: 'Stage 4 · Somaek & MZ',
+      title: 'Stage 4 · Somaek',
       guardian: 'Jim (Somaek Master)',
       subKo: 'Jim · 황금비율 쏘맥 채우기',
       subEn: 'Jim · Somaek Ratio Domino'

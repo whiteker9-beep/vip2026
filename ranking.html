@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>K-HUNTERS : LIVE HALL OF FAME</title>
+  <title>K-HUNTERS : STAGE TOP 5 LEADERBOARD</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
@@ -45,27 +45,31 @@
       background-image:
         linear-gradient(to right, rgba(0, 243, 255, 0.04) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(0, 243, 255, 0.04) 1px, transparent 1px),
-        radial-gradient(circle at 25% 15%, rgba(176, 38, 255, 0.22) 0%, transparent 50%),
+        radial-gradient(circle at 20% 20%, rgba(176, 38, 255, 0.22) 0%, transparent 50%),
         radial-gradient(circle at 80% 80%, rgba(0, 243, 255, 0.14) 0%, transparent 50%);
       background-size: 44px 44px, 44px 44px, 100% 100%, 100% 100%;
     }
     .glitch-title {
       text-shadow: 2px 0 #ff0055, -2px 0 #00f3ff;
     }
-    .podium-gold {
-      background: linear-gradient(180deg, rgba(250, 204, 21, 0.22) 0%, rgba(15, 23, 42, 0.92) 100%);
-      border: 2px solid #facc15;
-      box-shadow: 0 0 35px rgba(250, 204, 21, 0.28);
+    .rank-1-card {
+      background: linear-gradient(90deg, rgba(250, 204, 21, 0.22) 0%, rgba(250, 204, 21, 0.06) 100%);
+      border: 1.5px solid rgba(250, 204, 21, 0.85);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.18);
     }
-    .podium-silver {
-      background: linear-gradient(180deg, rgba(226, 232, 240, 0.14) 0%, rgba(15, 23, 42, 0.92) 100%);
-      border: 1.5px solid #cbd5e1;
-      box-shadow: 0 0 22px rgba(203, 213, 225, 0.16);
+    .rank-2-card {
+      background: linear-gradient(90deg, rgba(226, 232, 240, 0.22) 0%, rgba(148, 163, 184, 0.08) 100%);
+      border: 1.5px solid rgba(226, 232, 240, 0.85);
+      box-shadow: 0 0 16px rgba(226, 232, 240, 0.16);
     }
-    .podium-bronze {
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, rgba(15, 23, 42, 0.92) 100%);
-      border: 1.5px solid #d97706;
-      box-shadow: 0 0 22px rgba(217, 119, 6, 0.18);
+    .rank-3-card {
+      background: linear-gradient(90deg, rgba(217, 119, 6, 0.22) 0%, rgba(180, 83, 9, 0.06) 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.75);
+      box-shadow: 0 0 14px rgba(217, 119, 6, 0.16);
+    }
+    .rank-other-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
     @keyframes rowFadeIn {
       from { opacity: 0; transform: translateY(6px); }
@@ -78,22 +82,28 @@
 
   <!-- 상단 라이브 전광판 헤더 -->
   <header class="border-b border-cyan-500/25 bg-black/80 backdrop-blur-md px-6 py-4">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-4">
         <div class="font-title text-3xl sm:text-4xl tracking-wider glitch-title">
           <span class="text-demon-cyan">K-</span><span class="text-demon-red">HUNTERS</span>
-          <span class="text-white ml-2">LIVE LEADERBOARD</span>
+          <span class="text-white ml-2">STAGE TOP 5 BOARD</span>
         </div>
-        <span class="hidden md:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-demon-purple/25 border border-demon-purple/60 text-purple-200 font-mono text-xs font-bold">
+        <span class="hidden lg:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-demon-purple/25 border border-demon-purple/60 text-purple-200 font-mono text-xs font-bold">
           VEOLIA KOREA · 2026 YEAR-END PARTY
         </span>
       </div>
 
       <div class="flex items-center gap-3">
-        <!-- 10초 자동 갱신 상태 -->
-        <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gray-900/90 border border-demon-green/50 font-mono text-xs font-bold text-demon-green">
-          <span class="w-2.5 h-2.5 rounded-full bg-demon-green animate-ping"></span>
-          <span>AUTO SYNC</span>
+        <!-- 마지막 업데이트 시각 -->
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/15 font-mono text-xs text-gray-300">
+          <span class="text-gray-400">UPDATED</span>
+          <span id="last-updated-time" class="font-bold text-white">--:--:--</span>
+        </div>
+
+        <!-- 마감 카운트다운 / 최종 확정 상태 배지 -->
+        <div id="sync-status-badge" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gray-900/90 border border-demon-green/50 font-mono text-xs font-bold text-demon-green">
+          <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-demon-green animate-ping"></span>
+          <span id="sync-label">DEADLINE · SYNC</span>
           <span id="sync-countdown" class="text-white">10s</span>
         </div>
 
@@ -108,74 +118,35 @@
     </div>
   </header>
 
-  <!-- 메인 2컬럼 전광판 레이아웃 -->
-  <main class="flex-grow max-w-7xl w-full mx-auto px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-    <!-- 좌측 (7컬럼): 종합 TOP 10 명예의 전당 -->
-    <section class="lg:col-span-7 bg-slate-950/85 border border-cyan-500/35 rounded-3xl p-6 shadow-[0_0_40px_rgba(0,243,255,0.12)]">
-      <div class="flex items-center justify-between mb-5">
+  <!-- 메인: 5대 관문별 TOP 5 전광판 -->
+  <main class="flex-grow max-w-[1600px] w-full mx-auto px-5 py-6 flex flex-col justify-center">
+    <div class="flex items-end justify-between mb-5 px-1 gap-4">
+      <!-- 좌측: ⚡ 아이콘과 텍스트 블록 분리로 수직 시작선 정렬 -->
+      <div class="flex items-center gap-3">
+        <span class="text-3xl sm:text-4xl leading-none select-none">⚡</span>
         <div>
-          <div class="text-xs font-mono font-bold text-demon-cyan tracking-widest mb-1">HALL OF FAME · OVERALL RANKING</div>
-          <h2 id="board-heading" class="font-title text-2xl sm:text-3xl text-demon-yellow tracking-wide">
-            👑 전체 누적 점수 TOP 10
+          <div class="text-xs sm:text-sm font-mono font-black text-demon-cyan tracking-widest mb-1">
+            LIVE TOP 5 HALL OF FAME ACROSS ALL 5 STAGES
+          </div>
+          <h2 class="font-title text-2xl sm:text-3xl text-white tracking-wide leading-tight">
+            5대 관문별 실시간 TOP 5 명예의 전당
           </h2>
         </div>
-
-        <!-- 뷰 전환 버튼 (종합 보기 vs 스테이지별 상세) -->
-        <div id="view-reset-wrap" class="hidden">
-          <button onclick="selectBoardCategory('total')" class="px-3.5 py-1.5 rounded-xl bg-demon-yellow text-black font-black text-xs">
-            👑 종합 순위로 복귀
-          </button>
-        </div>
       </div>
 
-      <!-- TOP 3 올림픽 포디움 -->
-      <div id="tv-podium" class="grid grid-cols-3 gap-4 items-end mb-6 pt-2"></div>
-
-      <!-- 4위 ~ 10위 리스트 -->
-      <div class="bg-black/60 border border-white/10 rounded-2xl overflow-hidden">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="border-b border-cyan-500/25 text-demon-cyan font-mono text-xs">
-              <th class="py-3 px-4 w-20">RANK</th>
-              <th class="py-3 px-4">AGENT CODENAME</th>
-              <th class="py-3 px-4 text-right">SCORE</th>
-            </tr>
-          </thead>
-          <tbody id="tv-rank-tbody" class="divide-y divide-white/5 text-base sm:text-lg font-bold">
-            <tr><td colspan="3" class="py-10 text-center text-gray-500">서버에서 실시간 순위를 불러오는 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 우측 (5컬럼): 5개 관문별 수호자 & 실시간 #1 챔피언 현황 -->
-    <section class="lg:col-span-5 flex flex-col gap-4">
-      <div class="bg-slate-950/85 border border-purple-500/40 rounded-3xl p-5 shadow-[0_0_30px_rgba(176,38,255,0.15)]">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <div class="text-xs font-mono font-bold text-purple-300 tracking-widest">SECTOR CHAMPIONS</div>
-            <h3 class="font-title text-xl sm:text-2xl text-white">⚡ 5대 관문별 현재 1위</h3>
-          </div>
-          <span class="text-[11px] font-mono text-gray-400">카드를 클릭하면 상세 TOP 10 표시</span>
+      <!-- 우측: 어두운 배경에서도 잘 보이도록 밝기 및 대비 상향 -->
+      <div class="hidden sm:block text-right font-mono">
+        <div class="text-xs font-bold text-cyan-300/85 tracking-wider mt-0.5">
+          HIGHEST SCORE PER STAGE · TOP 5 AGENTS
         </div>
-
-        <div id="sector-champions-list" class="space-y-3"></div>
-      </div>
-
-      <!-- 하단 파티 요약 카드 -->
-      <div class="bg-gradient-to-r from-demon-red/15 via-slate-950/90 to-demon-cyan/15 border border-white/15 rounded-2xl p-4 flex items-center justify-between">
-        <div>
-          <div class="text-xs font-mono text-gray-400">LAST UPDATED</div>
-          <div id="last-updated-time" class="text-sm font-mono font-bold text-white">--:--:--</div>
-        </div>
-        <div class="text-right">
-          <div class="text-xs font-mono text-demon-cyan">TOP 10 CUMULATIVE</div>
-          <div id="top10-total-sum" class="text-xl font-mono font-black text-demon-green">0 PTS</div>
+        <div class="text-xs sm:text-sm font-bold text-slate-200">
+          각 스테이지 최고 기록 기준 · 상위 5명 표시
         </div>
       </div>
-    </section>
+    </div>
 
+    <!-- 5개 관문 카드 그리드 (데스크탑 5열, 태블릿 2~3열, 모바일 1열) -->
+    <div id="sectors-top5-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4"></div>
   </main>
 
   <!-- 푸터 -->
@@ -192,14 +163,13 @@
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx_V8VQ8XwPSN37f6dtZZwiWOMIaYincOgI2zo_1TlkJIsdT0ciyEBkVipDtPUULvyU/exec";
 
     const SECTORS = [
-      { type: 'stage1', num: '01', name: 'K-Shamanism · 영혼 결계', guardian: '미영 (Fortune Master)', avatar: 'miyoung', color: '#e879f9', fallback: '🔮' },
-      { type: 'stage2', num: '02', name: 'K-Medicine · 황금 침술', guardian: 'Alexandre (Herbal Master)', avatar: 'alex', color: '#34d399', fallback: '🌿' },
-      { type: 'stage3', num: '03', name: 'Army & PX · 보급 타워', guardian: 'James (PX Commander)', avatar: 'james', color: '#fbbf24', fallback: '🪖' },
-      { type: 'stage4', num: '04', name: 'Somaek & MZ · 폭탄주 도미노', guardian: 'Jim (Somaek Master)', avatar: 'jim', color: '#ff7a00', fallback: '🍻' },
-      { type: 'stage5', num: '05', name: 'K-Security · 바이러스 방어', guardian: 'Gilles (for Cyber Guardian)', avatar: 'gilles', color: '#38bdf8', fallback: '🛡️' }
+      { type: 'stage1', num: '01', title: 'K-Shamanism', sub: '영혼 결계', guardian: '미영 (Fortune Master)', avatar: 'miyoung', color: '#e879f9', fallback: '🔮' },
+      { type: 'stage2', num: '02', title: 'K-Medicine', sub: '황금 침술', guardian: 'Alexandre (Herbal Master)', avatar: 'alex', color: '#34d399', fallback: '🌿' },
+      { type: 'stage3', num: '03', title: 'Army & PX', sub: '보급 타워', guardian: 'James (PX Commander)', avatar: 'james', color: '#fbbf24', fallback: '🪖' },
+      { type: 'stage4', num: '04', title: 'Somaek', sub: '폭탄주 도미노', guardian: 'Jim (Somaek Master)', avatar: 'jim', color: '#ff7a00', fallback: '🍻' },
+      { type: 'stage5', num: '05', title: 'K-Security', sub: '바이러스 방어', guardian: 'Gilles (Cyber Guardian)', avatar: 'gilles', color: '#38bdf8', fallback: '🛡️' }
     ];
 
-    let activeCategory = 'total';
     let cachedBoards = {};
     let countdownSec = 10;
 
@@ -209,127 +179,101 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
 
-    function selectBoardCategory(cat) {
-      activeCategory = cat;
-      const heading = document.getElementById('board-heading');
-      const resetWrap = document.getElementById('view-reset-wrap');
+    function renderSectorTop5Boards() {
+      const container = document.getElementById('sectors-top5-grid');
 
-      if (cat === 'total') {
-        heading.textContent = '👑 전체 누적 점수 TOP 10';
-        resetWrap.classList.add('hidden');
-      } else {
-        const sec = SECTORS.find(s => s.type === cat);
-        heading.textContent = `${sec ? sec.fallback : '⚡'} STAGE ${sec ? sec.num : ''} · ${sec ? sec.name : ''} TOP 10`;
-        resetWrap.classList.remove('hidden');
-      }
-
-      renderMainLeaderboard(cachedBoards[cat] || []);
-      renderSectorChampions();
-    }
-
-    function renderMainLeaderboard(list) {
-      const podiumEl = document.getElementById('tv-podium');
-      const tbodyEl = document.getElementById('tv-rank-tbody');
-
-      // TOP 3 포디움 (2위 - 1위 - 3위)
-      const slots = [
-        { idx: 1, medal: '🥈', rankText: '2ND', cls: 'podium-silver', avatarSize: 56 },
-        { idx: 0, medal: '🥇', rankText: '1ST CHAMPION', cls: 'podium-gold', avatarSize: 72 },
-        { idx: 2, medal: '🥉', rankText: '3RD', cls: 'podium-bronze', avatarSize: 56 }
-      ];
-
-      podiumEl.innerHTML = slots.map(s => {
-        const item = list[s.idx];
+      container.innerHTML = SECTORS.map(sec => {
+        const list = (cachedBoards[sec.type] || []).slice(0, 5);
         const avatarHtml = (typeof window.renderExecAvatar === 'function')
-          ? window.renderExecAvatar('hunter', s.avatarSize)
-          : `<div class="text-4xl">${s.medal}</div>`;
+          ? window.renderExecAvatar(sec.avatar, 54)
+          : `<div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center text-2xl">${sec.fallback}</div>`;
 
-        if (!item) {
+        // 1위 ~ 5위 슬롯 생성
+        const rowsHtml = Array.from({ length: 5 }, (_, idx) => {
+          const item = list[idx];
+          const rank = idx + 1;
+
+          let cardClass = 'rank-other-card';
+          let badgeHtml = `<span class="font-mono text-xs font-bold text-gray-400 w-6 text-center">#${rank}</span>`;
+          let scoreClass = 'text-demon-green text-sm';
+          let nameClass = 'text-gray-200 text-sm font-bold';
+
+          if (rank === 1) {
+            cardClass = 'rank-1-card';
+            badgeHtml = `<span class="text-lg w-6 text-center">🥇</span>`;
+            scoreClass = 'text-demon-yellow text-base';
+            nameClass = 'text-white text-base font-black';
+          } else if (rank === 2) {
+            cardClass = 'rank-2-card';
+            badgeHtml = `<span class="text-lg w-6 text-center">🥈</span>`;
+            scoreClass = 'text-slate-100 text-[15px] drop-shadow-[0_0_6px_rgba(255,255,255,0.4)]';
+            nameClass = 'text-white text-[15px] font-black';
+          } else if (rank === 3) {
+            cardClass = 'rank-3-card';
+            badgeHtml = `<span class="text-base w-6 text-center">🥉</span>`;
+            scoreClass = 'text-amber-300 text-sm font-black';
+            nameClass = 'text-gray-100 text-sm font-extrabold';
+          }
+
+          if (!item) {
+            return `
+              <div class="${cardClass} rounded-xl px-3 py-2.5 flex items-center justify-between gap-2 opacity-45">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${badgeHtml}
+                  <span class="text-xs text-gray-500 font-medium">도전자 대기 중</span>
+                </div>
+                <span class="font-mono text-xs text-gray-600">-</span>
+              </div>
+            `;
+          }
+
           return `
-            <div class="${s.cls} rounded-2xl p-4 text-center opacity-40 flex flex-col items-center">
-              <div class="text-2xl mb-1">${s.medal}</div>
-              <div class="text-xs font-mono text-gray-400 mb-2">${s.rankText}</div>
-              <div class="font-black text-gray-500 text-base">대기 중</div>
-              <div class="font-mono text-sm text-gray-500 mt-1">0 PTS</div>
+            <div class="${cardClass} rank-row-anim rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${badgeHtml}
+                <span class="${nameClass} truncate">${escapeHtml(item.nickname)}</span>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <span class="font-mono font-black ${scoreClass}">${Number(item.score).toLocaleString()}</span>
+                <span class="font-mono text-[10px] text-gray-400 ml-0.5">P</span>
+              </div>
             </div>
           `;
-        }
+        }).join('');
 
         return `
-          <div class="${s.cls} rounded-2xl p-4 text-center flex flex-col items-center transition-all">
-            <div class="text-xs font-mono font-black tracking-wider ${s.idx === 0 ? 'text-demon-yellow' : 'text-gray-300'} mb-2">
-              ${s.medal} ${s.rankText}
-            </div>
-            <div class="mb-2">${avatarHtml}</div>
-            <div class="w-full font-black text-white ${s.idx === 0 ? 'text-xl' : 'text-base'} truncate">
-              ${escapeHtml(item.nickname)}
-            </div>
-            <div class="font-mono font-black ${s.idx === 0 ? 'text-demon-yellow text-lg' : 'text-demon-green text-sm'} mt-1">
-              ${Number(item.score).toLocaleString()} PTS
-            </div>
-          </div>
-        `;
-      }).join('');
+          <section class="bg-slate-950/90 border border-white/15 rounded-3xl p-4 flex flex-col justify-between shadow-[0_0_30px_rgba(0,0,0,0.6)]" style="border-top: 3px solid ${sec.color};">
+            <!-- 스테이지 헤더 -->
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="font-mono text-xs font-black px-2.5 py-0.5 rounded-full bg-white/10" style="color:${sec.color};">
+                  STAGE ${sec.num}
+                </span>
+                <span class="text-lg">${sec.fallback}</span>
+              </div>
 
-      // 4위 ~ 10위 테이블
-      const rest = list.slice(3, 10);
-      if (list.length === 0) {
-        tbodyEl.innerHTML = `<tr><td colspan="3" class="py-10 text-center text-gray-500 font-normal">아직 기록된 요원이 없습니다. 첫 번째 주인공이 되어보세요!</td></tr>`;
-      } else if (rest.length === 0) {
-        tbodyEl.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-gray-500 text-sm font-normal">4위~10위 도전자 대기 중...</td></tr>`;
-      } else {
-        tbodyEl.innerHTML = rest.map((r, i) => `
-          <tr class="rank-row-anim hover:bg-white/5 transition">
-            <td class="py-3 px-4 font-mono text-gray-400">#${i + 4}</td>
-            <td class="py-3 px-4 text-white">${escapeHtml(r.nickname)}</td>
-            <td class="py-3 px-4 text-right font-mono text-demon-green">${Number(r.score).toLocaleString()}</td>
-          </tr>
-        `).join('');
-      }
-
-      if (activeCategory === 'total') {
-        const sum = list.reduce((acc, row) => acc + (Number(row.score) || 0), 0);
-        document.getElementById('top10-total-sum').textContent = `${sum.toLocaleString()} PTS`;
-      }
-    }
-
-    function renderSectorChampions() {
-      const container = document.getElementById('sector-champions-list');
-      container.innerHTML = SECTORS.map(sec => {
-        const top1 = (cachedBoards[sec.type] || [])[0];
-        const isSelected = activeCategory === sec.type;
-        const avatarHtml = (typeof window.renderExecAvatar === 'function')
-          ? window.renderExecAvatar(sec.avatar, 48)
-          : `<div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-2xl">${sec.fallback}</div>`;
-
-        return `
-          <div onclick="selectBoardCategory('${sec.type}')"
-               class="cursor-pointer rounded-2xl p-3.5 border transition flex items-center justify-between gap-3 ${isSelected ? 'bg-cyan-950/50 border-demon-cyan shadow-[0_0_18px_rgba(0,243,255,0.25)]' : 'bg-black/65 border-white/10 hover:border-white/30'}">
-            <div class="flex items-center gap-3 min-w-0">
-              ${avatarHtml}
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-mono text-[11px] font-black px-1.5 py-0.5 rounded bg-white/10 text-demon-cyan">S${sec.num}</span>
-                  <span class="text-xs font-bold truncate" style="color:${sec.color};">${sec.guardian}</span>
-                </div>
-                <div class="text-sm font-black text-white truncate mt-0.5">
-                  ${top1 ? `👑 ${escapeHtml(top1.nickname)}` : '도전자 대기 중'}
+              <div class="flex items-center gap-3 pb-3 mb-3 border-b border-white/10">
+                <div class="flex-shrink-0">${avatarHtml}</div>
+                <div class="min-w-0">
+                  <h3 class="font-title text-xl text-white tracking-wide truncate">${sec.title}</h3>
+                  <div class="text-xs text-gray-400 truncate">${sec.sub}</div>
+                  <div class="text-[11px] font-bold truncate mt-0.5" style="color:${sec.color};">${sec.guardian}</div>
                 </div>
               </div>
             </div>
-            <div class="text-right flex-shrink-0">
-              <div class="font-mono text-sm sm:text-base font-black ${top1 ? 'text-demon-yellow' : 'text-gray-600'}">
-                ${top1 ? Number(top1.score).toLocaleString() : '0'}
-              </div>
-              <div class="font-mono text-[10px] text-gray-400">PTS</div>
+
+            <!-- TOP 5 리스트 -->
+            <div class="space-y-2">
+              ${rowsHtml}
             </div>
-          </div>
+          </section>
         `;
       }).join('');
     }
 
-    async function syncAllLeaderboards() {
-      const types = ['total', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5'];
+    async function syncAllLeaderboards(forceFinalSync = false) {
+      if (isFinalized && !forceFinalSync) return;
+      const types = ['stage1', 'stage2', 'stage3', 'stage4', 'stage5'];
       try {
         const results = await Promise.all(
           types.map(t =>
@@ -345,8 +289,7 @@
           }
         });
 
-        renderMainLeaderboard(cachedBoards[activeCategory] || []);
-        renderSectorChampions();
+        renderSectorTop5Boards();
 
         const now = new Date();
         document.getElementById('last-updated-time').textContent = now.toTimeString().split(' ')[0];
@@ -355,7 +298,40 @@
       countdownSec = 10;
     }
 
+    // ✅ 마감 시각 설정 (여기만 수정하면 상단 배지 시간과 마감 타이머가 함께 변경됩니다)
+    const DEADLINE_STR = '2026-12-10T17:55:00+09:00';
+    const DEADLINE_TIME = new Date(DEADLINE_STR).getTime();
+    const DEADLINE_HHMM = DEADLINE_STR.slice(11, 16); // '17:55' 자동 추출
+    let isFinalized = false;
+
+    function applyFinalClosedUI() {
+      const badge = document.getElementById('sync-status-badge');
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
+      const countdown = document.getElementById('sync-countdown');
+
+      if (badge) {
+        badge.className = 'flex items-center gap-2 px-4 py-1.5 rounded-full bg-demon-red/20 border border-demon-red font-mono text-xs font-black text-demon-red shadow-[0_0_15px_rgba(255,0,85,0.4)]';
+      }
+      if (dot) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-demon-red';
+      }
+      if (label) label.textContent = '🔒 FINAL RANKING';
+      if (countdown) countdown.textContent = 'CLOSED';
+    }
+
     setInterval(() => {
+      if (isFinalized) return;
+
+      const now = Date.now();
+      if (now >= DEADLINE_TIME) {
+        isFinalized = true;
+        syncAllLeaderboards(true).finally(() => {
+          applyFinalClosedUI();
+        });
+        return;
+      }
+
       countdownSec--;
       if (countdownSec <= 0) {
         syncAllLeaderboards();
@@ -366,8 +342,16 @@
     }, 1000);
 
     window.addEventListener('load', () => {
-      renderSectorChampions();
-      syncAllLeaderboards();
+      renderSectorTop5Boards();
+      if (Date.now() >= DEADLINE_TIME) {
+        isFinalized = true;
+        applyFinalClosedUI();
+        syncAllLeaderboards(true);
+      } else {
+        const label = document.getElementById('sync-label');
+        if (label) label.textContent = `DEADLINE ${DEADLINE_HHMM} · SYNC`;
+        syncAllLeaderboards();
+      }
     });
   </script>
 </body>
